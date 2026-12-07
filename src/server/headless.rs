@@ -231,6 +231,7 @@ pub struct HeadlessServer {
     /// Writable direct attach owner per terminal id string.
     terminal_attach_owners: HashMap<String, u64>,
     /// Deferred application-history reads currently driving alternate-screen viewports.
+    next_codex_rollout_poll: Instant,
     pending_alt_screen_reads: Vec<crate::server::alt_screen_read::PendingAltScreenRead>,
     /// Reads waiting for an alternate-screen traversal of the same terminal to finish.
     deferred_alt_screen_reads: Vec<api::ApiRequestMessage>,
@@ -380,6 +381,7 @@ impl HeadlessServer {
             server_config_diagnostic,
             server_config_diagnostic_without_keybindings,
             terminal_attach_owners: HashMap::new(),
+            next_codex_rollout_poll: Instant::now(),
             pending_alt_screen_reads: Vec::new(),
             deferred_alt_screen_reads: Vec::new(),
             next_activity_stamp: 1,
@@ -515,6 +517,11 @@ impl HeadlessServer {
                 crate::render_prof::event("full_render_cause.scheduled_tasks");
             }
 
+            if self.poll_codex_rollouts(now) {
+                needs_render = true;
+                needs_full_render = true;
+                needs_graphics_render = false;
+            }
             self.poll_pending_alt_screen_reads(now);
             if self.process_deferred_alt_screen_reads() {
                 needs_render = true;
@@ -2800,6 +2807,50 @@ impl HeadlessServer {
         })
     }
 
+    fn poll_codex_rollouts(&mut self, now: Instant) -> bool {
+        if now < self.next_codex_rollout_poll {
+            return false;
+        }
+        self.next_codex_rollout_poll = now + Duration::from_millis(150);
+        let terminals = &self.app.state.terminals;
+        self.app.codex_rollouts.retain(|id, rollout| {
+            terminals
+                .get(id)
+                .is_some_and(|terminal| terminal.has_codex_rollout_session(rollout.session_id()))
+        });
+        if self.app.codex_rollouts.is_empty() {
+            return false;
+        }
+        let mut observations = Vec::new();
+        for workspace in &self.app.state.workspaces {
+            for tab in &workspace.tabs {
+                for (&pane_id, pane) in &tab.panes {
+                    let id = &pane.attached_terminal_id;
+                    if terminals
+                        .get(id)
+                        .and_then(|terminal| terminal.detected_agent)
+                        != Some(crate::detect::Agent::Codex)
+                    {
+                        continue;
+                    }
+                    if let Some(lifecycle) = self
+                        .app
+                        .codex_rollouts
+                        .get_mut(id)
+                        .and_then(|rollout| rollout.poll(now))
+                    {
+                        observations.push(AppEvent::CodexTurnObserved { pane_id, lifecycle });
+                    }
+                }
+            }
+        }
+        let mut changed = false;
+        for event in observations {
+            changed |= self.handle_internal_event_with_forwarding(event);
+        }
+        changed
+    }
+
     fn poll_pending_alt_screen_reads(&mut self, now: Instant) {
         let pending = std::mem::take(&mut self.pending_alt_screen_reads);
         for read in pending {
@@ -3003,12 +3054,7 @@ impl HeadlessServer {
         // bypasses drain_internal_events_with_forwarding. Headless mode disables
         // local sound playback, so sound notifications need to be forwarded here.
         let toast_before = self.app.state.toast.clone();
-        let pane_states_before: Vec<(
-            usize,
-            crate::layout::PaneId,
-            crate::detect::AgentState,
-            Option<String>,
-        )> = {
+        let pane_states_before: Vec<_> = {
             let terminals = &self.app.state.terminals;
             self.app
                 .state
@@ -3024,6 +3070,7 @@ impl HeadlessServer {
                                     pane_id,
                                     terminal.state,
                                     terminal.effective_agent_label().map(str::to_string),
+                                    terminal.last_agent_completion_seq,
                                 )
                             })
                         })
@@ -3160,7 +3207,8 @@ impl HeadlessServer {
         // Forward notifications for effective pane state changes that occurred
         // during the API request. Hook authority is already folded into
         // pane.state, so raw hook transitions must not produce separate sounds.
-        for (ws_idx, pane_id, prev_state, prev_agent_label) in &pane_states_before {
+        for (ws_idx, pane_id, prev_state, prev_agent_label, prev_completion) in &pane_states_before
+        {
             let pane_after = self
                 .app
                 .state
@@ -3178,12 +3226,14 @@ impl HeadlessServer {
             };
 
             let new_state = terminal_after.state;
-            if new_state == *prev_state
-                || (new_state == crate::detect::AgentState::Idle
-                    && terminal_after.last_agent_completion_seq.is_none())
+            let completed = terminal_after.last_agent_completion_seq.is_some()
+                && terminal_after.last_agent_completion_seq != *prev_completion;
+            if !completed
+                && (new_state == *prev_state || new_state == crate::detect::AgentState::Idle)
             {
                 continue;
             }
+            let previous = crate::app::actions::notification_previous_state(*prev_state, completed);
 
             let is_active_tab = self.app.state.pane_is_in_active_tab(*ws_idx, *pane_id);
             let suppress_active_tab_notifications =
@@ -3203,7 +3253,7 @@ impl HeadlessServer {
             self.forward_semantic_agent_transition(
                 *ws_idx,
                 *pane_id,
-                *prev_state,
+                previous,
                 new_state,
                 prev_agent_label.as_deref(),
                 agent_label.as_deref(),
@@ -3216,7 +3266,7 @@ impl HeadlessServer {
             {
                 if let Some(kind) = crate::app::actions::notification_toast_for_state_change(
                     suppress_active_tab_notifications,
-                    *prev_state,
+                    previous,
                     new_state,
                 ) {
                     if let Some(agent_label) = self
@@ -3257,7 +3307,7 @@ impl HeadlessServer {
             {
                 if let Some(sound) = crate::app::actions::notification_sound_for_state_change(
                     suppress_active_tab_notifications,
-                    *prev_state,
+                    previous,
                     new_state,
                 ) {
                     debug!(sound = ?sound, "forwarding sound notification from API request");

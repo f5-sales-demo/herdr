@@ -39,6 +39,21 @@
     },
     "event": {
       "$defs": {
+        "AgentAttentionReason": {
+          "enum": [
+            "question",
+            "approval",
+            "plan_review"
+          ],
+          "type": "string"
+        },
+        "AgentMode": {
+          "enum": [
+            "default",
+            "plan"
+          ],
+          "type": "string"
+        },
         "AgentSessionInfo": {
           "properties": {
             "agent": {
@@ -77,6 +92,14 @@
             "blocked",
             "done",
             "unknown"
+          ],
+          "type": "string"
+        },
+        "AgentTurnOutcome": {
+          "enum": [
+            "succeeded",
+            "failed",
+            "interrupted"
           ],
           "type": "string"
         },
@@ -678,6 +701,16 @@
                     "null"
                   ]
                 },
+                "lifecycle": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/schemas/event/$defs/PaneAgentLifecycle"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "pane_id": {
                   "type": "string"
                 },
@@ -758,6 +791,48 @@
           ],
           "type": "string"
         },
+        "PaneAgentLifecycle": {
+          "description": "Payload-free details about the current or most recently settled turn in a pane.",
+          "properties": {
+            "attention_reason": {
+              "anyOf": [
+                {
+                  "$ref": "#/schemas/event/$defs/AgentAttentionReason"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "mode": {
+              "anyOf": [
+                {
+                  "$ref": "#/schemas/event/$defs/AgentMode"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "outcome": {
+              "anyOf": [
+                {
+                  "$ref": "#/schemas/event/$defs/AgentTurnOutcome"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "turn_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "type": "object"
+        },
         "PaneInfo": {
           "properties": {
             "agent": {
@@ -804,6 +879,16 @@
               "type": [
                 "string",
                 "null"
+              ]
+            },
+            "lifecycle": {
+              "anyOf": [
+                {
+                  "$ref": "#/schemas/event/$defs/PaneAgentLifecycle"
+                },
+                {
+                  "type": "null"
+                }
               ]
             },
             "pane_id": {
@@ -1229,6 +1314,21 @@
     },
     "request": {
       "$defs": {
+        "AgentAttentionReason": {
+          "enum": [
+            "question",
+            "approval",
+            "plan_review"
+          ],
+          "type": "string"
+        },
+        "AgentMode": {
+          "enum": [
+            "default",
+            "plan"
+          ],
+          "type": "string"
+        },
         "AgentPromptParams": {
           "properties": {
             "provider": {
@@ -1565,6 +1665,14 @@
             }
           },
           "type": "object"
+        },
+        "AgentTurnOutcome": {
+          "enum": [
+            "succeeded",
+            "failed",
+            "interrupted"
+          ],
+          "type": "string"
         },
         "AgentTurnReportParams": {
           "properties": {
@@ -3191,6 +3299,48 @@
             }
           ]
         },
+        "PaneAgentLifecycle": {
+          "description": "Payload-free details about the current or most recently settled turn in a pane.",
+          "properties": {
+            "attention_reason": {
+              "anyOf": [
+                {
+                  "$ref": "#/schemas/request/$defs/AgentAttentionReason"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "mode": {
+              "anyOf": [
+                {
+                  "$ref": "#/schemas/request/$defs/AgentMode"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "outcome": {
+              "anyOf": [
+                {
+                  "$ref": "#/schemas/request/$defs/AgentTurnOutcome"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "turn_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "type": "object"
+        },
         "PaneAgentState": {
           "enum": [
             "idle",
@@ -3691,6 +3841,16 @@
                 "null"
               ]
             },
+            "lifecycle": {
+              "anyOf": [
+                {
+                  "$ref": "#/schemas/request/$defs/PaneAgentLifecycle"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "message": {
               "type": [
                 "string",
@@ -3745,6 +3905,12 @@
               ]
             },
             "agent_session_path": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "codex_rollout_path": {
               "type": [
                 "string",
                 "null"
@@ -7579,6 +7745,21 @@
     },
     "subscription_event": {
       "$defs": {
+        "AgentAttentionReason": {
+          "enum": [
+            "question",
+            "approval",
+            "plan_review"
+          ],
+          "type": "string"
+        },
+        "AgentMode": {
+          "enum": [
+            "default",
+            "plan"
+          ],
+          "type": "string"
+        },
         "AgentStatus": {
           "enum": [
             "queued",
@@ -7589,6 +7770,56 @@
             "unknown"
           ],
           "type": "string"
+        },
+        "AgentTurnOutcome": {
+          "enum": [
+            "succeeded",
+            "failed",
+            "interrupted"
+          ],
+          "type": "string"
+        },
+        "PaneAgentLifecycle": {
+          "description": "Payload-free details about the current or most recently settled turn in a pane.",
+          "properties": {
+            "attention_reason": {
+              "anyOf": [
+                {
+                  "$ref": "#/schemas/subscription_event/$defs/AgentAttentionReason"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "mode": {
+              "anyOf": [
+                {
+                  "$ref": "#/schemas/subscription_event/$defs/AgentMode"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "outcome": {
+              "anyOf": [
+                {
+                  "$ref": "#/schemas/subscription_event/$defs/AgentTurnOutcome"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "turn_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "type": "object"
         },
         "PaneAgentStatusChangedEvent": {
           "properties": {
@@ -7605,6 +7836,16 @@
               "type": [
                 "string",
                 "null"
+              ]
+            },
+            "lifecycle": {
+              "anyOf": [
+                {
+                  "$ref": "#/schemas/subscription_event/$defs/PaneAgentLifecycle"
+                },
+                {
+                  "type": "null"
+                }
               ]
             },
             "pane_id": {
@@ -7793,6 +8034,14 @@
     },
     "success_response": {
       "$defs": {
+        "AgentAttentionReason": {
+          "enum": [
+            "question",
+            "approval",
+            "plan_review"
+          ],
+          "type": "string"
+        },
         "AgentInfo": {
           "properties": {
             "agent": {
@@ -7859,6 +8108,16 @@
             },
             "launch_pending": {
               "type": "boolean"
+            },
+            "lifecycle": {
+              "anyOf": [
+                {
+                  "$ref": "#/schemas/success_response/$defs/PaneAgentLifecycle"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "name": {
               "type": [
@@ -8019,6 +8278,13 @@
             "local_override_shadowing_remote"
           ],
           "type": "object"
+        },
+        "AgentMode": {
+          "enum": [
+            "default",
+            "plan"
+          ],
+          "type": "string"
         },
         "AgentRecapRecord": {
           "properties": {
@@ -8182,6 +8448,14 @@
             "requested",
             "safe_point",
             "timed_out"
+          ],
+          "type": "string"
+        },
+        "AgentTurnOutcome": {
+          "enum": [
+            "succeeded",
+            "failed",
+            "interrupted"
           ],
           "type": "string"
         },
@@ -8891,6 +9165,16 @@
                   "type": [
                     "string",
                     "null"
+                  ]
+                },
+                "lifecycle": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/schemas/success_response/$defs/PaneAgentLifecycle"
+                    },
+                    {
+                      "type": "null"
+                    }
                   ]
                 },
                 "pane_id": {
@@ -9909,6 +10193,48 @@
           ],
           "type": "string"
         },
+        "PaneAgentLifecycle": {
+          "description": "Payload-free details about the current or most recently settled turn in a pane.",
+          "properties": {
+            "attention_reason": {
+              "anyOf": [
+                {
+                  "$ref": "#/schemas/success_response/$defs/AgentAttentionReason"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "mode": {
+              "anyOf": [
+                {
+                  "$ref": "#/schemas/success_response/$defs/AgentMode"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "outcome": {
+              "anyOf": [
+                {
+                  "$ref": "#/schemas/success_response/$defs/AgentTurnOutcome"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "turn_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "type": "object"
+        },
         "PaneAgentState": {
           "enum": [
             "idle",
@@ -10045,6 +10371,16 @@
               "type": [
                 "string",
                 "null"
+              ]
+            },
+            "lifecycle": {
+              "anyOf": [
+                {
+                  "$ref": "#/schemas/success_response/$defs/PaneAgentLifecycle"
+                },
+                {
+                  "type": "null"
+                }
               ]
             },
             "pane_id": {
@@ -12951,6 +13287,15 @@
               "default": false,
               "description": "Typed native producer acceptance controls beyond managed_turn_v1.",
               "type": "boolean"
+            },
+            "pane_agent_lifecycle": {
+              "description": "Version of the pane-level mode, attention, and confirmed outcome contract.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
             },
             "ssh_agent_registration": {
               "default": false,

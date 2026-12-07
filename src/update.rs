@@ -3043,6 +3043,7 @@ mod tests {
                 agent_interactions: Some(1),
                 worker_context_handoff: Some(1),
                 xcsh_semantic_tracking: Some(1),
+                pane_agent_lifecycle: None,
                 ssh_agent_registration: false,
             }),
         };
@@ -3125,6 +3126,7 @@ mod tests {
                     agent_interactions: Some(1),
                     worker_context_handoff: Some(1),
                     xcsh_semantic_tracking: Some(1),
+                    pane_agent_lifecycle: None,
                     ssh_agent_registration: false,
                 }),
             },
@@ -3391,6 +3393,7 @@ mod tests {
                     agent_interactions: Some(1),
                     worker_context_handoff: Some(1),
                     xcsh_semantic_tracking: Some(1),
+                    pane_agent_lifecycle: None,
                     ssh_agent_registration: false,
                 }),
             },

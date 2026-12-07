@@ -1,3 +1,4 @@
+mod codex_rollout;
 mod history_read;
 mod id;
 mod runtime;
@@ -5,6 +6,7 @@ mod runtime_registry;
 pub mod state;
 mod title;
 
+pub(crate) use codex_rollout::CodexRollout;
 pub(crate) use history_read::{merge_scrolled_up, snapshot_text, ScreenSnapshot, UpwardMerge};
 pub use id::TerminalId;
 pub use runtime::TerminalRuntime;

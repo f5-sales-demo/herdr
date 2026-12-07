@@ -1584,6 +1584,25 @@ impl App {
         if let Err(message) = validate_optional_resume_argv(params.resume_argv.as_deref()) {
             return encode_error(id, "invalid_resume_argv", message);
         }
+        if let Some(lifecycle) = &params.lifecycle {
+            let invalid_id = lifecycle.turn_id.as_ref().is_some_and(|id| {
+                id.is_empty()
+                    || id.len() > 128
+                    || !id.bytes().all(|byte| {
+                        byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b':' | b'.')
+                    })
+            });
+            if params.seq.is_none()
+                || invalid_id
+                || (lifecycle.outcome.is_some() && lifecycle.turn_id.is_none())
+            {
+                return encode_error(
+                    id,
+                    "invalid_lifecycle",
+                    "lifecycle requires a sequence and a valid turn identifier for outcomes",
+                );
+            }
+        }
         let report_is_newer = self
             .pane_terminal(ws_idx, pane_id)
             .is_some_and(|terminal| terminal.hook_report_is_newer(&params.source, params.seq));
@@ -1601,6 +1620,7 @@ impl App {
             state: detect_state_from_api(params.state),
             message: params.message,
             seq: params.seq,
+            lifecycle: params.lifecycle,
         });
         let applied =
             report_is_newer && self.session_report_applied(ws_idx, pane_id, session_ref.as_ref());
@@ -1632,6 +1652,27 @@ impl App {
         let report_is_newer = self
             .pane_terminal(ws_idx, pane_id)
             .is_some_and(|terminal| terminal.hook_report_is_newer(&params.source, params.seq));
+        let codex_rollout = if report_is_newer
+            && params.seq.is_some()
+            && params.source == "herdr:codex"
+            && agent_label == "codex"
+            && params.session_start_source.is_some()
+        {
+            params
+                .codex_rollout_path
+                .as_deref()
+                .zip(params.agent_session_id.as_ref())
+                .and_then(|(path, session_id)| {
+                    let root = crate::integration::codex_sessions_dir().ok()?;
+                    crate::terminal::CodexRollout::bind(
+                        &root,
+                        std::path::Path::new(path),
+                        session_id.clone(),
+                    )
+                })
+        } else {
+            None
+        };
         let session_ref = crate::agent_resume::session_ref_from_report(
             &params.source,
             &agent_label,
@@ -1650,6 +1691,20 @@ impl App {
         });
         let applied =
             report_is_newer && self.session_report_applied(ws_idx, pane_id, session_ref.as_ref());
+        if applied {
+            if let Some(rollout) = codex_rollout {
+                if let Some(terminal) = self.pane_terminal(ws_idx, pane_id) {
+                    let terminal_id = terminal.id.clone();
+                    let replace = self
+                        .codex_rollouts
+                        .get(&terminal_id)
+                        .is_none_or(|current| current.session_id() != rollout.session_id());
+                    if replace {
+                        self.codex_rollouts.insert(terminal_id, rollout);
+                    }
+                }
+            }
+        }
         self.report_agent_resume(
             id,
             ws_idx,

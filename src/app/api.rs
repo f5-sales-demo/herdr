@@ -871,6 +871,7 @@ impl App {
                     pane_id,
                     workspace_id,
                     agent_status,
+                    lifecycle: presentation.lifecycle,
                     agent: update.agent_label.clone(),
                     title: presentation.title,
                     display_agent: presentation.display_agent,
@@ -2065,7 +2066,7 @@ mod tests {
 
         app.handle_internal_event(AppEvent::StateChanged {
             pane_id: root,
-            agent: Some(Agent::Codex),
+            agent: Some(Agent::Pi),
             state: AgentState::Working,
             visible_blocker: false,
             visible_working: false,
@@ -2074,7 +2075,7 @@ mod tests {
         });
         app.handle_internal_event(AppEvent::StateChanged {
             pane_id: root,
-            agent: Some(Agent::Codex),
+            agent: Some(Agent::Pi),
             state: AgentState::Idle,
             visible_blocker: false,
             visible_working: false,
@@ -2173,6 +2174,15 @@ mod tests {
             visible_working: false,
             process_exited: false,
             observed_at: std::time::Instant::now(),
+        });
+
+        app.handle_internal_event(AppEvent::CodexTurnObserved {
+            pane_id: root,
+            lifecycle: crate::api::schema::PaneAgentLifecycle {
+                turn_id: Some("context-test".into()),
+                outcome: Some(crate::api::schema::AgentTurnOutcome::Succeeded),
+                ..Default::default()
+            },
         });
 
         let notification_deadline = app

@@ -174,6 +174,10 @@ pub struct TerminalState {
     metadata_report_sequences: HashMap<String, u64>,
     metadata_report_agents: HashMap<String, Agent>,
     metadata_token_sequence_sources: std::collections::HashSet<String>,
+    pub(crate) pane_lifecycle: Option<crate::api::schema::PaneAgentLifecycle>,
+    pub(crate) codex_attention: Option<crate::api::schema::AgentAttentionReason>,
+    codex_review_turn: Option<String>,
+    retired_pane_turns: std::collections::HashSet<String>,
     pub state: AgentState,
     pub last_agent_state_change_seq: Option<u64>,
     pub last_agent_completion_seq: Option<u64>,
@@ -215,6 +219,10 @@ impl TerminalState {
             metadata_report_sequences: HashMap::new(),
             metadata_report_agents: HashMap::new(),
             metadata_token_sequence_sources: std::collections::HashSet::new(),
+            pane_lifecycle: None,
+            codex_attention: None,
+            codex_review_turn: None,
+            retired_pane_turns: Default::default(),
             state: AgentState::Unknown,
             last_agent_state_change_seq: None,
             last_agent_completion_seq: None,
@@ -2496,12 +2504,107 @@ impl TerminalState {
         self.state = AgentState::Unknown;
         self.last_agent_state_change_seq = None;
         self.last_agent_completion_seq = None;
+        self.reset_pane_lifecycle();
         self.launch_argv = None;
         self.respawn_shell_on_exit = false;
         self.recent_agent_process_exit = None;
         self.agent_process_acquisition_pending = false;
         self.pending_agent_resume_plan = None;
         self.clear_agent_name();
+    }
+
+    pub(crate) fn has_codex_rollout_session(&self, id: &str) -> bool {
+        self.recent_agent_process_exit.is_none()
+            && self.current_session_identity_for_persistence().is_some_and(
+                |(source, agent, kind, value)| {
+                    source == "herdr:codex"
+                        && agent == "codex"
+                        && kind == crate::agent_resume::AgentSessionRefKind::Id
+                        && value == id
+                },
+            )
+    }
+
+    pub(crate) fn reset_pane_lifecycle(&mut self) {
+        self.pane_lifecycle = None;
+        self.retired_pane_turns.clear();
+        self.codex_attention = None;
+        self.codex_review_turn = None;
+    }
+
+    pub(crate) fn observe_codex_attention(
+        &mut self,
+        attention: Option<crate::api::schema::AgentAttentionReason>,
+    ) {
+        self.codex_attention = attention;
+        self.record_codex_plan_review();
+    }
+
+    fn record_codex_plan_review(&mut self) {
+        if self.codex_attention == Some(crate::api::schema::AgentAttentionReason::PlanReview) {
+            if let Some(lifecycle) = &self.pane_lifecycle {
+                if lifecycle.mode == Some(crate::api::schema::AgentMode::Plan) {
+                    self.codex_review_turn.clone_from(&lifecycle.turn_id);
+                }
+            }
+        }
+    }
+
+    pub(crate) fn pane_lifecycle_is_stale(
+        &self,
+        incoming: &crate::api::schema::PaneAgentLifecycle,
+    ) -> bool {
+        let current = self.pane_lifecycle.as_ref();
+        let current_id = current.and_then(|lifecycle| lifecycle.turn_id.as_ref());
+        match incoming.turn_id.as_ref() {
+            Some(id) if Some(id) != current_id => self.retired_pane_turns.contains(id),
+            Some(_) => current
+                .and_then(|lifecycle| lifecycle.outcome)
+                .is_some_and(|outcome| incoming.outcome != Some(outcome)),
+            None => false,
+        }
+    }
+
+    pub(crate) fn apply_pane_lifecycle(
+        &mut self,
+        lifecycle: crate::api::schema::PaneAgentLifecycle,
+    ) {
+        if self.pane_lifecycle_is_stale(&lifecycle) {
+            return;
+        }
+        if let Some(previous) = self.pane_lifecycle.replace(lifecycle) {
+            if let Some(turn) = previous.turn_id {
+                if self
+                    .pane_lifecycle
+                    .as_ref()
+                    .and_then(|current| current.turn_id.as_ref())
+                    != Some(&turn)
+                {
+                    self.retired_pane_turns.insert(turn);
+                }
+            }
+        }
+        self.record_codex_plan_review();
+    }
+
+    pub(crate) fn take_confirmed_completion(&mut self) -> bool {
+        use crate::api::schema::{AgentAttentionReason, AgentTurnOutcome};
+        let Some(lifecycle) = &self.pane_lifecycle else {
+            return false;
+        };
+        let (Some(turn_id), Some(outcome)) = (&lifecycle.turn_id, lifecycle.outcome) else {
+            return false;
+        };
+        let plan_review = self.state == AgentState::Blocked
+            && (lifecycle.attention_reason == Some(AgentAttentionReason::PlanReview)
+                || self.codex_attention == Some(AgentAttentionReason::PlanReview));
+        if self.state != AgentState::Idle && !plan_review {
+            return false;
+        }
+        self.retired_pane_turns.insert(turn_id.clone())
+            && outcome == AgentTurnOutcome::Succeeded
+            && !plan_review
+            && self.codex_review_turn.as_ref() != Some(turn_id)
     }
 
     pub fn is_agent_terminal(&self) -> bool {

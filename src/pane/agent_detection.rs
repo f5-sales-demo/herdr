@@ -356,8 +356,59 @@ pub(super) fn detection_update_for_publish_with_osc(
         });
     }
 
-    let detection = crate::detect::detect_agent_with_osc(agent, content, osc_title, osc_progress);
+    let mut detection =
+        crate::detect::detect_agent_with_osc(agent, content, osc_title, osc_progress);
+    if agent == Some(Agent::Codex)
+        && !detection.skip_state_update
+        && codex_attention(content).is_some()
+    {
+        detection.state = AgentState::Blocked;
+        detection.visible_blocker = true;
+        detection.visible_idle = false;
+        detection.visible_working = false;
+    }
     (!detection.skip_state_update).then_some(detection)
+}
+
+pub(super) fn codex_attention(content: &str) -> Option<crate::api::schema::AgentAttentionReason> {
+    use crate::api::schema::AgentAttentionReason;
+    let lines: Vec<_> = content
+        .lines()
+        .rev()
+        .filter(|line| !line.trim().is_empty())
+        .take(12)
+        .collect();
+    let footer = lines
+        .iter()
+        .take(2)
+        .rev()
+        .flat_map(|line| line.split_whitespace())
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_ascii_lowercase();
+    let recent = lines
+        .into_iter()
+        .rev()
+        .flat_map(str::split_whitespace)
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_ascii_lowercase();
+    if footer.ends_with("enter select · esc back")
+        && recent.contains("implement this plan?")
+        && recent.contains("yes, implement this plan")
+    {
+        Some(AgentAttentionReason::PlanReview)
+    } else if footer.contains("enter to submit answer") || footer.contains("enter to submit all") {
+        Some(AgentAttentionReason::Question)
+    } else if footer.contains("press enter to confirm or esc to cancel")
+        || (footer.ends_with("enter confirm · esc skip")
+            && recent.contains("hooks need review")
+            && recent.contains("continue without trusting"))
+    {
+        Some(AgentAttentionReason::Approval)
+    } else {
+        None
+    }
 }
 
 pub(super) fn codex_prompt_ready(content: &str) -> bool {
