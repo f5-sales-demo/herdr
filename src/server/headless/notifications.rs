@@ -93,19 +93,36 @@ impl HeadlessServer {
         let agent = known_agent
             .map(crate::detect::agent_label)
             .map(str::to_owned);
-        self.send_to_client_shells(ServerMessage::SemanticNotification(
-            protocol::SemanticNotification {
-                kind: semantic_kind,
-                title: format!("{agent_label} {event_text}"),
-                body: non_empty_body(&context),
-                sound,
-                agent,
-                workspace_id: Some(workspace_id),
-                tab_id: Some(tab_id),
-                pane_id: Some(public_pane_id),
-                position: None,
-            },
-        ))
+        let notification = ServerMessage::SemanticNotification(protocol::SemanticNotification {
+            kind: semantic_kind,
+            title: format!("{agent_label} {event_text}"),
+            body: non_empty_body(&context),
+            sound,
+            agent,
+            workspace_id: Some(workspace_id),
+            tab_id: Some(tab_id),
+            pane_id: Some(public_pane_id),
+            position: None,
+        });
+        if semantic_kind == protocol::SemanticNotificationKind::Finished {
+            // A delayed outcome can complete a pane whose last projection was Idle.
+            // Queue the completion and matching projection on the control channel
+            // before the notification the client validates against that projection.
+            let shells: Vec<_> = self
+                .clients
+                .iter()
+                .filter_map(|(&id, client)| {
+                    matches!(client.mode, ClientConnectionMode::ClientShell).then_some(id)
+                })
+                .collect();
+            for client_id in shells {
+                if let Err(error) = self.send_client_shell_projection(client_id) {
+                    warn!(client_id, %error, "failed to publish the completion projection");
+                    self.remove_client_and_resize_if_needed(client_id);
+                }
+            }
+        }
+        self.send_to_client_shells(notification)
     }
 
     pub(super) fn forward_pane_state_update_notifications_to_clients(

@@ -8238,14 +8238,29 @@ fn codex_screen_idle_requires_a_matching_rollout_outcome() {
             },
         });
     }
+    let done = lifecycle_agent(&mut server, pane_id);
+    assert_eq!(done.agent_status, api::schema::AgentStatus::Done);
+    let completion_seq = done.completion_seq.expect("verified completion");
+    let message = || read_server_message(control_rx.recv_timeout(Duration::from_secs(1)).unwrap());
+    let ServerMessage::EndpointControl { kind, data } = message() else {
+        panic!("the client needs the completion projection before Finished");
+    };
+    assert_eq!(kind, protocol::endpoint::AGENT_COMPLETIONS_KIND);
+    let completion: protocol::endpoint::EndpointAgentCompletions =
+        serde_json::from_str(&data).unwrap();
     assert_eq!(
-        lifecycle_agent(&mut server, pane_id).agent_status,
-        api::schema::AgentStatus::Done
+        completion.completions.get(&done.pane_id),
+        Some(&completion_seq)
     );
-    assert_eq!(
-        completion_guard_notifications(&mut server, &control_rx),
-        [Finished]
-    );
+    assert!(matches!(
+        message(),
+        ServerMessage::EndpointControl { kind, .. } if kind == protocol::endpoint::ENDPOINT_SNAPSHOT_KIND
+    ));
+    assert!(matches!(
+        message(),
+        ServerMessage::SemanticNotification(notification) if notification.kind == Finished
+    ));
+    assert!(completion_guard_notifications(&mut server, &control_rx).is_empty());
     server.handle_internal_event_with_forwarding(AppEvent::CodexTurnObserved {
         pane_id,
         lifecycle: PaneAgentLifecycle {
