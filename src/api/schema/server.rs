@@ -73,6 +73,9 @@ pub struct ServerCapabilities {
     /// Version of the semantic xcsh execution reporting contract.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub xcsh_semantic_tracking: Option<u32>,
+    /// Version of the pane-level mode, attention, and confirmed outcome contract.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pane_agent_lifecycle: Option<u32>,
     /// Supports connection-scoped `server.ssh_agent.register` on the local JSON API.
     #[serde(default)]
     pub ssh_agent_registration: bool,

@@ -123,6 +123,7 @@ fn test_headless_server_with_event_hub(event_hub: api::EventHub) -> HeadlessServ
         server_config_diagnostic: None,
         server_config_diagnostic_without_keybindings: None,
         terminal_attach_owners: HashMap::new(),
+        next_codex_rollout_poll: Instant::now(),
         pending_alt_screen_reads: Vec::new(),
         deferred_alt_screen_reads: Vec::new(),
         next_activity_stamp: 1,
@@ -6180,6 +6181,7 @@ fn headless_scheduled_tasks_expire_agent_metadata() {
 
     assert!(
         server.handle_internal_event_with_forwarding(AppEvent::HookStateReported {
+            lifecycle: None,
             pane_id,
             source: "custom:pi".into(),
             agent_label: "pi".into(),
@@ -7902,6 +7904,7 @@ fn api_report_agent_stores_valid_resume_argv_and_rejects_invalid() {
         .clone();
     let report = |resume_argv: Vec<&str>| {
         api::schema::Method::PaneReportAgent(api::schema::PaneReportAgentParams {
+            lifecycle: None,
             pane_id: public_pane_id.clone(),
             source: "prime-agent".into(),
             agent: "prime-agent".into(),
@@ -7963,6 +7966,7 @@ fn api_report_agent_stores_valid_resume_argv_and_rejects_invalid() {
             id: "not-owner".into(),
             method: api::schema::Method::PaneReportAgentSession(
                 api::schema::PaneReportAgentSessionParams {
+                    codex_rollout_path: None,
                     pane_id: public_pane_id.clone(),
                     source: "custom:intruder".into(),
                     agent: "intruder".into(),
@@ -8005,6 +8009,7 @@ fn api_resume_argv_is_ignored_when_its_session_report_is_refused() {
     });
     let report = |session: &str| {
         api::schema::Method::PaneReportAgentSession(api::schema::PaneReportAgentSessionParams {
+            codex_rollout_path: None,
             pane_id: public_pane_id.clone(),
             source: "herdr:claude".into(),
             agent: "claude".into(),
@@ -8056,6 +8061,220 @@ fn completion_guard_notifications(
     }
 }
 
+fn lifecycle_agent(
+    server: &mut HeadlessServer,
+    pane_id: crate::layout::PaneId,
+) -> api::schema::AgentInfo {
+    let target = server.app.public_pane_id(0, pane_id).unwrap();
+    let response = server.app.handle_api_request(api::schema::Request {
+        id: "lifecycle-test".into(),
+        method: api::schema::Method::AgentGet(api::schema::AgentTarget { target }),
+    });
+    let response: api::schema::SuccessResponse = serde_json::from_str(&response).unwrap();
+    let api::schema::ResponseResult::AgentInfo { agent } = response.result else {
+        panic!("expected agent info");
+    };
+    agent
+}
+
+#[test]
+fn typed_pane_lifecycle_drives_done_and_notifications_once() {
+    use api::schema::{
+        AgentAttentionReason, AgentMode, AgentTurnOutcome, Method, PaneAgentLifecycle,
+        PaneAgentState, PaneReportAgentParams,
+    };
+    use protocol::SemanticNotificationKind::{Finished, NeedsAttention};
+
+    let (writer, control_rx, _render_rx) = test_client_writer();
+    let (mut server, pane_id) = completion_guard_server(writer);
+    let pane = server.app.public_pane_id(0, pane_id).unwrap();
+    let report =
+        |server: &mut HeadlessServer, seq, state, turn_id: &str, outcome, attention_reason| {
+            completion_guard_api_report(
+                server,
+                Method::PaneReportAgent(PaneReportAgentParams {
+                    pane_id: pane.clone(),
+                    source: "test:agent".into(),
+                    agent: "lifecycle-test".into(),
+                    state,
+                    message: None,
+                    seq: Some(seq),
+                    agent_session_id: None,
+                    agent_session_path: None,
+                    resume_argv: None,
+                    lifecycle: Some(PaneAgentLifecycle {
+                        mode: Some(AgentMode::Plan),
+                        turn_id: Some(turn_id.into()),
+                        outcome,
+                        attention_reason,
+                    }),
+                }),
+            );
+            lifecycle_agent(server, pane_id)
+        };
+    report(
+        &mut server,
+        1,
+        PaneAgentState::Blocked,
+        "1",
+        None,
+        Some(AgentAttentionReason::Approval),
+    );
+    assert_eq!(
+        report(&mut server, 2, PaneAgentState::Idle, "1", None, None).completion_seq,
+        None
+    );
+    report(&mut server, 3, PaneAgentState::Working, "2", None, None);
+    let failure = report(
+        &mut server,
+        4,
+        PaneAgentState::Idle,
+        "2",
+        Some(AgentTurnOutcome::Failed),
+        None,
+    );
+    assert_eq!(failure.completion_seq, None);
+    assert_eq!(
+        failure.lifecycle.unwrap().outcome,
+        Some(AgentTurnOutcome::Failed)
+    );
+
+    let working = report(&mut server, 5, PaneAgentState::Working, "3", None, None);
+    assert_eq!(
+        working.state_labels.get("working").map(String::as_str),
+        Some("Planning")
+    );
+    let review = report(
+        &mut server,
+        6,
+        PaneAgentState::Blocked,
+        "3",
+        Some(AgentTurnOutcome::Succeeded),
+        Some(AgentAttentionReason::PlanReview),
+    );
+    assert_eq!(review.agent_status, api::schema::AgentStatus::Blocked);
+    assert_eq!(review.completion_seq, None);
+    assert_eq!(
+        report(
+            &mut server,
+            7,
+            PaneAgentState::Idle,
+            "3",
+            Some(AgentTurnOutcome::Succeeded),
+            None
+        )
+        .completion_seq,
+        None
+    );
+
+    report(&mut server, 8, PaneAgentState::Working, "4", None, None);
+    let ready = report(&mut server, 9, PaneAgentState::Idle, "4", None, None);
+    assert_eq!(ready.completion_seq, None);
+    let done = report(
+        &mut server,
+        10,
+        PaneAgentState::Idle,
+        "4",
+        Some(AgentTurnOutcome::Succeeded),
+        None,
+    );
+    assert_eq!(done.agent_status, api::schema::AgentStatus::Done);
+    let completion = done.completion_seq.expect("one successful completion");
+    assert_eq!(done.state_change_seq, completion);
+    for (seq, turn) in [(10, "4"), (11, "4"), (12, "3")] {
+        assert_eq!(
+            report(
+                &mut server,
+                seq,
+                PaneAgentState::Idle,
+                turn,
+                Some(AgentTurnOutcome::Succeeded),
+                None
+            )
+            .completion_seq,
+            Some(completion)
+        );
+    }
+
+    assert_eq!(
+        completion_guard_notifications(&mut server, &control_rx),
+        [NeedsAttention, NeedsAttention, Finished]
+    );
+    server.app.state.assert_invariants_for_test();
+}
+
+#[test]
+fn codex_screen_idle_requires_a_matching_rollout_outcome() {
+    use crate::detect::{Agent, AgentState};
+    use api::schema::{AgentTurnOutcome, PaneAgentLifecycle};
+    use protocol::SemanticNotificationKind::Finished;
+
+    let (writer, control_rx, _render_rx) = test_client_writer();
+    let (mut server, pane_id) = completion_guard_server(writer);
+    for state in [AgentState::Working, AgentState::Idle] {
+        server.handle_internal_event_with_forwarding(AppEvent::StateChanged {
+            pane_id,
+            agent: Some(Agent::Codex),
+            state,
+            visible_blocker: false,
+            visible_working: state == AgentState::Working,
+            process_exited: false,
+            observed_at: Instant::now(),
+        });
+    }
+    assert_eq!(
+        lifecycle_agent(&mut server, pane_id).agent_status,
+        api::schema::AgentStatus::Idle
+    );
+    assert!(completion_guard_notifications(&mut server, &control_rx).is_empty());
+
+    for _ in 0..2 {
+        server.handle_internal_event_with_forwarding(AppEvent::CodexTurnObserved {
+            pane_id,
+            lifecycle: PaneAgentLifecycle {
+                turn_id: Some("confirmed-codex-turn".into()),
+                outcome: Some(AgentTurnOutcome::Succeeded),
+                ..Default::default()
+            },
+        });
+    }
+    let done = lifecycle_agent(&mut server, pane_id);
+    assert_eq!(done.agent_status, api::schema::AgentStatus::Done);
+    let completion_seq = done.completion_seq.expect("verified completion");
+    let message = || read_server_message(control_rx.recv_timeout(Duration::from_secs(1)).unwrap());
+    let ServerMessage::EndpointControl { kind, data } = message() else {
+        panic!("the client needs the completion projection before Finished");
+    };
+    assert_eq!(kind, protocol::endpoint::AGENT_COMPLETIONS_KIND);
+    let completion: protocol::endpoint::EndpointAgentCompletions =
+        serde_json::from_str(&data).unwrap();
+    assert_eq!(
+        completion.completions.get(&done.pane_id),
+        Some(&completion_seq)
+    );
+    assert!(matches!(
+        message(),
+        ServerMessage::EndpointControl { kind, .. } if kind == protocol::endpoint::ENDPOINT_SNAPSHOT_KIND
+    ));
+    assert!(matches!(
+        message(),
+        ServerMessage::SemanticNotification(notification) if notification.kind == Finished
+    ));
+    assert!(completion_guard_notifications(&mut server, &control_rx).is_empty());
+    server.handle_internal_event_with_forwarding(AppEvent::CodexTurnObserved {
+        pane_id,
+        lifecycle: PaneAgentLifecycle {
+            turn_id: Some("fast-failed-codex-turn".into()),
+            outcome: Some(AgentTurnOutcome::Failed),
+            ..Default::default()
+        },
+    });
+    let failed = lifecycle_agent(&mut server, pane_id);
+    assert_eq!(failed.agent_status, api::schema::AgentStatus::Idle);
+    assert_eq!(failed.completion_seq, None);
+    assert!(completion_guard_notifications(&mut server, &control_rx).is_empty());
+}
+
 #[test]
 fn completion_guard_api_startup_blocker_respects_suppression() {
     use protocol::SemanticNotificationKind::{Finished, NeedsAttention};
@@ -8078,6 +8297,7 @@ fn completion_guard_api_startup_blocker_respects_suppression() {
         completion_guard_api_report(
             &mut server,
             api::schema::Method::PaneReportAgent(api::schema::PaneReportAgentParams {
+                lifecycle: None,
                 pane_id: public_pane_id.clone(),
                 source: "custom:pi".into(),
                 agent: "pi".into(),
@@ -8144,6 +8364,7 @@ fn completion_guard_api_session_replacement_does_not_notify_finished() {
             completion_guard_api_report(
                 &mut server,
                 Method::PaneReportAgentSession(PaneReportAgentSessionParams {
+                    codex_rollout_path: None,
                     pane_id: public_pane_id.clone(),
                     source: "herdr:pi".into(),
                     agent: "pi".into(),
@@ -8155,6 +8376,7 @@ fn completion_guard_api_session_replacement_does_not_notify_finished() {
                 }),
             );
             let mut report = PaneReportAgentParams {
+                lifecycle: None,
                 pane_id: public_pane_id,
                 source: "herdr:pi".into(),
                 agent: "pi".into(),
@@ -8346,6 +8568,7 @@ fn stale_api_agent_report_does_not_forward_done_sound() {
         request: api::schema::Request {
             id: "stale".into(),
             method: api::schema::Method::PaneReportAgent(api::schema::PaneReportAgentParams {
+                lifecycle: None,
                 pane_id: public_pane_id,
                 source: "herdr:pi".into(),
                 agent: "pi".into(),

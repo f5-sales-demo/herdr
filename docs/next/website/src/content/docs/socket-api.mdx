@@ -725,6 +725,10 @@ Integrations report agent state with `pane.report_agent`.
 `state` carries semantic agent state and affects waits, notifications, and
 rollups. Report display-only values separately through metadata.
 
+When `ping` advertises `pane_agent_lifecycle: 1`, a sequenced `pane.report_agent` request can include a `lifecycle` object. Its optional fields are `mode` (`default` or `plan`), `attention_reason` (`question`, `approval`, or `plan_review`), `turn_id`, and `outcome` (`succeeded`, `failed`, or `interrupted`). An outcome requires a turn ID. Keep the ID stable across all reports for the same turn and send each report with the current state. Pane and agent responses and pane status events expose the available details.
+
+A new successful outcome can produce Finished and an unseen Done badge when the pane is ready. A successful plan awaiting review shows Blocked and retains its outcome. Closing that review clears the blocker. Codex uses screen detection for live state and its SessionStart integration to verify completion from newly appended rollout records. Update the Codex integration to enable these records. When records are unavailable, Herdr still shows the detected pane state.
+
 Session-only official integrations report native session references with `pane.report_agent_session`. State-reporting integrations can still include native session references in `pane.report_agent`. State-independent session reports do not affect waits, notifications, or rollups.
 
 ```json

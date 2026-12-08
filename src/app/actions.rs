@@ -63,17 +63,6 @@ pub fn notification_sound_for_state_change(
     }
 }
 
-fn notification_sound_for_effective_state_change(
-    suppress_active_tab_notifications: bool,
-    change: &EffectiveStateChange,
-) -> Option<crate::sound::Sound> {
-    notification_sound_for_state_change(
-        suppress_active_tab_notifications,
-        change.previous_state,
-        change.state,
-    )
-}
-
 pub fn notification_toast_for_state_change(
     suppress_active_tab_notifications: bool,
     prev_state: AgentState,
@@ -92,31 +81,17 @@ pub fn notification_toast_for_state_change(
     }
 }
 
-fn notification_toast_for_effective_state_change(
-    suppress_active_tab_notifications: bool,
-    change: &EffectiveStateChange,
-) -> Option<ToastKind> {
-    notification_toast_for_state_change(
-        suppress_active_tab_notifications,
-        change.previous_state,
-        change.state,
-    )
-}
-
 pub fn notification_toast_for_pane_state_update(
     suppress_active_tab_notifications: bool,
     update: &PaneStateUpdate,
 ) -> Option<ToastKind> {
-    if update.suppress_completion
-        || suppress_active_tab_notifications
-        || update.state == update.previous_state
-    {
+    if update.suppress_completion || suppress_active_tab_notifications {
         return None;
     }
 
     notification_toast_for_state_change(
         suppress_active_tab_notifications,
-        update.previous_state,
+        update.notification_previous_state(),
         update.state,
     )
 }
@@ -181,6 +156,21 @@ pub struct PaneStateUpdate {
     pub agent_released: bool,
     pub agent_release_status: Option<crate::api::schema::AgentStatus>,
     pub suppress_completion: bool,
+    pub completed: bool,
+}
+
+impl PaneStateUpdate {
+    pub(crate) fn notification_previous_state(&self) -> AgentState {
+        notification_previous_state(self.previous_state, self.completed)
+    }
+}
+
+pub(crate) fn notification_previous_state(previous: AgentState, completed: bool) -> AgentState {
+    if completed && !matches!(previous, AgentState::Working | AgentState::Blocked) {
+        AgentState::Working
+    } else {
+        previous
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -306,7 +296,8 @@ impl AppState {
                     .get_mut(&terminal_id)?
                     .expire_agent_metadata_at(scheduled_deadline, now)?;
                 let change = mutation.effective_state_change?;
-                let seen = self.apply_pane_state_change(ws_idx, pane_id, &change, false)?;
+                let seen =
+                    self.apply_pane_state_change(ws_idx, pane_id, &change, false, false, false)?;
                 let update = PaneStateUpdate {
                     pane_id,
                     ws_idx,
@@ -324,6 +315,7 @@ impl AppState {
                     agent_released: false,
                     agent_release_status: None,
                     suppress_completion: false,
+                    completed: false,
                 };
                 Some(update)
             })
@@ -1466,6 +1458,28 @@ impl AppState {
                 })
                 .into_iter()
                 .collect(),
+            AppEvent::CodexAttentionObserved { pane_id, attention } => self
+                .update_terminal_state(pane_id, |terminal| {
+                    terminal.observe_codex_attention(attention);
+                    Some(TerminalStateMutation {
+                        effective_state_change: None,
+                        agent_released: false,
+                        session_ref_changed: false,
+                    })
+                })
+                .into_iter()
+                .collect(),
+            AppEvent::CodexTurnObserved { pane_id, lifecycle } => self
+                .update_terminal_state(pane_id, |terminal| {
+                    terminal.apply_pane_lifecycle(lifecycle);
+                    Some(TerminalStateMutation {
+                        effective_state_change: None,
+                        agent_released: false,
+                        session_ref_changed: false,
+                    })
+                })
+                .into_iter()
+                .collect(),
             AppEvent::StateChanged {
                 pane_id,
                 agent,
@@ -1496,6 +1510,7 @@ impl AppState {
                 message,
                 seq,
                 session_ref,
+                lifecycle,
             } => {
                 if crate::agent_resume::is_reserved_native_state_source(&source, &agent_label) {
                     self.update_terminal_state(pane_id, |terminal| {
@@ -1505,14 +1520,30 @@ impl AppState {
                     .collect()
                 } else {
                     self.update_terminal_state(pane_id, |terminal| {
-                        terminal.set_hook_authority_with_session_ref(
+                        let previous_agent = terminal.effective_agent_label().map(str::to_owned);
+                        if terminal.hook_authority.as_ref().is_some_and(|authority| {
+                            authority.source == source && authority.agent_label == agent_label
+                        }) && lifecycle
+                            .as_ref()
+                            .is_some_and(|details| terminal.pane_lifecycle_is_stale(details))
+                        {
+                            return None;
+                        }
+                        let mutation = terminal.set_hook_authority_with_session_ref(
                             source,
                             agent_label,
                             state,
                             message,
                             session_ref,
                             seq,
-                        )
+                        )?;
+                        if previous_agent.as_deref() != terminal.effective_agent_label() {
+                            terminal.reset_pane_lifecycle();
+                        }
+                        if let Some(lifecycle) = lifecycle {
+                            terminal.apply_pane_lifecycle(lifecycle);
+                        }
+                        Some(mutation)
                     })
                     .into_iter()
                     .collect()
@@ -1549,13 +1580,17 @@ impl AppState {
                 session_start_source,
             } => self
                 .update_terminal_state(pane_id, |terminal| {
-                    terminal.set_agent_session_ref_for_session_start(
+                    let mutation = terminal.set_agent_session_ref_for_session_start(
                         source,
                         agent_label,
                         session_ref,
                         seq,
                         session_start_source,
-                    )
+                    )?;
+                    if mutation.session_ref_changed {
+                        terminal.reset_pane_lifecycle();
+                    }
+                    Some(mutation)
                 })
                 .into_iter()
                 .collect(),
@@ -1729,49 +1764,90 @@ impl AppState {
             .clone();
         let previous_seen = self.workspaces[ws_idx].pane_state(pane_id)?.seen;
         let now = Instant::now();
-        let (
-            mutation,
-            managed_changed,
-            agent_name_changed,
-            unchanged_change,
-            suppress_acquisition_completion,
-            completion_reset,
-        ) = {
-            let terminal = self.terminals.get_mut(&terminal_id)?;
-            let previous_agent_name = terminal.agent_name.clone();
-            let had_completion = terminal.last_agent_completion_seq.is_some() || !previous_seen;
-            let resume_revision = terminal.reported_resume_revision();
-            let mutation = update(terminal);
-            terminal.reconcile_reported_resume();
-            // Resume-only changes return no mutation but must still be saved.
-            if terminal.reported_resume_revision() != resume_revision {
-                self.session_dirty = true;
-            }
-            let mutation = mutation?;
-            let completion_reset = mutation.session_ref_changed
-                || mutation
-                    .effective_state_change
-                    .as_ref()
-                    .is_some_and(|change| change.previous_agent_label != change.agent_label);
-            if completion_reset {
-                terminal.last_agent_completion_seq = None;
-            }
-            let managed_changed = terminal.reconcile_managed_agent_at(now, false);
-            let suppress_acquisition_completion = terminal.finish_agent_process_acquisition();
-            let agent_name_changed = terminal.agent_name != previous_agent_name;
-            let unchanged_change = (mutation.agent_released
+        let terminal = self.terminals.get_mut(&terminal_id)?;
+        let previous_agent = terminal.effective_known_agent();
+        let previous_agent_name = terminal.agent_name.clone();
+        let previous_presentation = terminal.effective_presentation();
+        let had_completion = terminal.last_agent_completion_seq.is_some() || !previous_seen;
+        let resume_revision = terminal.reported_resume_revision();
+        let mutation = update(terminal);
+        terminal.reconcile_reported_resume();
+        if terminal.reported_resume_revision() != resume_revision {
+            self.session_dirty = true;
+        }
+        let mutation = mutation?;
+        let agent_released = mutation.agent_released;
+        let agent_label_changed = mutation
+            .effective_state_change
+            .as_ref()
+            .is_some_and(|change| change.previous_agent_label != change.agent_label);
+        if agent_released
+            || (agent_label_changed
+                && previous_agent.is_some()
+                && previous_presentation.lifecycle == terminal.pane_lifecycle)
+        {
+            terminal.reset_pane_lifecycle();
+        }
+        let previous_turn = previous_presentation
+            .lifecycle
+            .as_ref()
+            .and_then(|details| details.turn_id.as_ref());
+        let current_turn = terminal
+            .pane_lifecycle
+            .as_ref()
+            .and_then(|details| details.turn_id.as_ref());
+        let turn_changed = previous_turn.is_some() && previous_turn != current_turn;
+        let completion_reset = mutation.session_ref_changed || agent_label_changed || turn_changed;
+        if completion_reset {
+            terminal.last_agent_completion_seq = None;
+        }
+        let managed_changed = terminal.reconcile_managed_agent_at(now, false);
+        let suppress_acquisition_completion = terminal.finish_agent_process_acquisition();
+        let agent_name_changed = terminal.agent_name != previous_agent_name;
+        let confirmed = previous_presentation.lifecycle.is_some()
+            || terminal.pane_lifecycle.is_some()
+            || previous_agent == Some(Agent::Codex)
+            || terminal.effective_known_agent() == Some(Agent::Codex);
+        let confirmed_completion = !agent_released
+            && confirmed
+            && terminal.take_confirmed_completion()
+            && !force_suppress_completion;
+        let presentation = terminal.effective_presentation();
+        let change = mutation.effective_state_change.or_else(|| {
+            (agent_released
                 || agent_name_changed
+                || confirmed_completion
+                || previous_presentation != presentation
                 || (completion_reset && had_completion))
-                .then(|| terminal.unchanged_effective_state_change_at(now));
-            (
-                mutation,
-                managed_changed,
-                agent_name_changed,
-                unchanged_change,
-                suppress_acquisition_completion,
-                completion_reset,
-            )
+                .then(|| terminal.unchanged_effective_state_change_at(now))
+        });
+        if change.is_none() {
+            if mutation.session_ref_changed || managed_changed || agent_name_changed {
+                self.mark_session_dirty();
+            }
+            return None;
+        }
+        let mut change = change?;
+        change.previous_presentation = previous_presentation;
+        change.presentation = presentation;
+
+        let completed = if confirmed {
+            confirmed_completion
+        } else {
+            !force_suppress_completion
+                && !suppress_acquisition_completion
+                && is_completion_transition(&change)
         };
+        let suppress_completion = force_suppress_completion
+            || (change.state == AgentState::Idle
+                && !completed
+                && (confirmed || suppress_acquisition_completion));
+        if change.previous_state != change.state || completed {
+            self.next_agent_state_change_seq += 1;
+            terminal.last_agent_state_change_seq = Some(self.next_agent_state_change_seq);
+            terminal.last_agent_completion_seq =
+                completed.then_some(self.next_agent_state_change_seq);
+        }
         if completion_reset {
             self.pending_agent_notifications.remove(&pane_id);
             self.workspaces[ws_idx].pane_state_mut(pane_id)?.seen = true;
@@ -1779,20 +1855,14 @@ impl AppState {
         if mutation.session_ref_changed || managed_changed || agent_name_changed {
             self.mark_session_dirty();
         }
-        let agent_released = mutation.agent_released;
-        let change = mutation.effective_state_change.or(unchanged_change)?;
-        let suppress_completion = force_suppress_completion
-            || (change.state == AgentState::Idle && suppress_acquisition_completion);
-        if change.previous_state != change.state {
-            self.next_agent_state_change_seq += 1;
-            if let Some(terminal) = self.terminals.get_mut(&terminal_id) {
-                terminal.last_agent_state_change_seq = Some(self.next_agent_state_change_seq);
-                terminal.last_agent_completion_seq = (!suppress_completion
-                    && is_completion_transition(&change))
-                .then_some(self.next_agent_state_change_seq);
-            }
-        }
-        let seen = self.apply_pane_state_change(ws_idx, pane_id, &change, suppress_completion)?;
+        let seen = self.apply_pane_state_change(
+            ws_idx,
+            pane_id,
+            &change,
+            suppress_completion,
+            completed,
+            confirmed,
+        )?;
         let update = PaneStateUpdate {
             pane_id,
             ws_idx,
@@ -1818,6 +1888,7 @@ impl AppState {
             agent_released,
             agent_release_status: agent_released.then(|| pane_agent_status(change.state, seen)),
             suppress_completion,
+            completed,
         };
         Some(update)
     }
@@ -1863,10 +1934,15 @@ impl AppState {
         pane_id: PaneId,
         change: &EffectiveStateChange,
         suppress_completion: bool,
+        completed: bool,
+        confirmed: bool,
     ) -> Option<bool> {
         let is_active_tab = self.pane_is_in_active_tab(ws_idx, pane_id);
         let suppress_active_tab_notifications =
             active_tab_suppresses_notifications(is_active_tab, self.outer_terminal_focus);
+        let focused = self.current_pane_focus_target().is_some_and(|target| {
+            target.workspace_id == self.workspaces[ws_idx].id && target.pane_id == pane_id
+        }) && self.outer_terminal_focus != Some(false);
         let pane = self.workspaces[ws_idx]
             .tabs
             .iter_mut()
@@ -1874,17 +1950,23 @@ impl AppState {
 
         if change.state != AgentState::Idle {
             pane.seen = true;
-        } else if !suppress_completion && is_completion_transition(change) {
-            pane.seen = suppress_active_tab_notifications;
+        } else if completed {
+            pane.seen = if confirmed {
+                focused
+            } else {
+                suppress_active_tab_notifications
+            };
         }
         let seen = pane.seen;
 
-        if !suppress_completion {
+        if !suppress_completion && (change.previous_state != change.state || completed) {
             if let Some(delivery) =
-                self.record_or_deliver_agent_notification(ws_idx, pane_id, change)
+                self.record_or_deliver_agent_notification(ws_idx, pane_id, change, completed)
             {
                 self.apply_agent_notification_delivery(&delivery);
             }
+        } else if change.previous_state != change.state {
+            self.pending_agent_notifications.remove(&pane_id);
         }
 
         Some(seen)
@@ -1895,6 +1977,7 @@ impl AppState {
         ws_idx: usize,
         pane_id: PaneId,
         change: &EffectiveStateChange,
+        completed: bool,
     ) -> Option<AgentNotificationDelivery> {
         self.pending_agent_notifications.remove(&pane_id);
 
@@ -1902,13 +1985,16 @@ impl AppState {
         let suppress_active_tab_notifications =
             active_tab_suppresses_notifications(is_active_tab, self.outer_terminal_focus);
 
-        let client_notification_kind = notification_toast_for_effective_state_change(
+        let previous = notification_previous_state(change.previous_state, completed);
+        let client_notification_kind = notification_toast_for_state_change(
             suppress_active_tab_notifications,
-            change,
+            previous,
+            change.state,
         );
-        let sound = notification_sound_for_effective_state_change(
+        let sound = notification_sound_for_state_change(
             suppress_active_tab_notifications,
-            change,
+            previous,
+            change.state,
         );
         if client_notification_kind.is_none() && sound.is_none() {
             return None;
@@ -3311,6 +3397,7 @@ mod tests {
             (3, "new", AgentState::Idle),
         ] {
             app.handle_app_event(AppEvent::HookStateReported {
+                lifecycle: None,
                 pane_id,
                 source: "custom:worker".into(),
                 agent_label: label.into(),
@@ -3479,7 +3566,8 @@ mod tests {
             })
             .pop()
             .expect("process exit update");
-        assert!(!exit_update.suppress_completion);
+        assert!(exit_update.suppress_completion);
+        assert!(!exit_update.completed);
     }
 
     #[test]
@@ -3677,6 +3765,7 @@ mod tests {
 
     fn report_custom_agent_with_resume(state: &mut AppState, pane_id: PaneId, argv: &[&str]) {
         state.handle_app_event(AppEvent::HookStateReported {
+            lifecycle: None,
             pane_id,
             source: "prime-agent".into(),
             agent_label: "prime-agent".into(),
@@ -3745,6 +3834,7 @@ mod tests {
         state.session_dirty = false;
 
         state.handle_app_event(AppEvent::HookStateReported {
+            lifecycle: None,
             pane_id,
             source: "custom:other".into(),
             agent_label: "other".into(),
@@ -3848,6 +3938,7 @@ mod tests {
             observed_at: std::time::Instant::now(),
         });
         state.handle_app_event(AppEvent::HookStateReported {
+            lifecycle: None,
             pane_id,
             source: "herdr:pi".into(),
             agent_label: "pi".into(),
@@ -3877,6 +3968,7 @@ mod tests {
         let bg_pane_id = *state.workspaces[1].panes.keys().next().unwrap();
 
         state.handle_app_event(AppEvent::HookStateReported {
+            lifecycle: None,
             pane_id: bg_pane_id,
             source: "custom:hermes".into(),
             agent_label: "hermes".into(),
@@ -3915,6 +4007,7 @@ mod tests {
             observed_at: std::time::Instant::now(),
         });
         state.handle_app_event(AppEvent::HookStateReported {
+            lifecycle: None,
             pane_id: bg_pane_id,
             source: "herdr:codex".into(),
             agent_label: "codex".into(),
@@ -3963,6 +4056,7 @@ mod tests {
             observed_at: std::time::Instant::now(),
         });
         state.handle_app_event(AppEvent::HookStateReported {
+            lifecycle: None,
             pane_id,
             source: "herdr:claude".into(),
             agent_label: "claude".into(),
@@ -4072,6 +4166,7 @@ mod tests {
             observed_at: std::time::Instant::now(),
         });
         state.handle_app_event(AppEvent::HookStateReported {
+            lifecycle: None,
             pane_id,
             source: "herdr:devin".into(),
             agent_label: "devin".into(),
@@ -4096,6 +4191,7 @@ mod tests {
         let second_session = test_dir.join("two.jsonl").display().to_string();
 
         let first_updates = state.handle_app_event(AppEvent::HookStateReported {
+            lifecycle: None,
             pane_id,
             source: "custom:pi".into(),
             agent_label: "pi".into(),
@@ -4108,6 +4204,7 @@ mod tests {
         state.session_dirty = false;
 
         let second_updates = state.handle_app_event(AppEvent::HookStateReported {
+            lifecycle: None,
             pane_id,
             source: "custom:pi".into(),
             agent_label: "pi".into(),

@@ -60,7 +60,11 @@ const CODEX_HOOK_ASSET: &str = if cfg!(windows) {
 } else {
     include_str!("assets/codex/herdr-agent-state.sh")
 };
-const CODEX_INTEGRATION_VERSION: u32 = 10;
+const CODEX_INTEGRATION_VERSION: u32 = 11;
+
+pub(crate) fn codex_sessions_dir() -> std::io::Result<std::path::PathBuf> {
+    Ok(env::codex_dir()?.join("sessions"))
+}
 const KIMI_HOOK_INSTALL_NAME: &str = if cfg!(windows) {
     "herdr-agent-state.ps1"
 } else {

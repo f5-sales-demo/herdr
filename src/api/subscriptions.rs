@@ -65,6 +65,7 @@ pub(super) struct ActiveScrollChangedSubscription {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct PanePresentationSnapshot {
+    lifecycle: Option<crate::api::schema::PaneAgentLifecycle>,
     title: Option<String>,
     display_agent: Option<String>,
     state_labels: std::collections::HashMap<String, String>,
@@ -73,6 +74,7 @@ struct PanePresentationSnapshot {
 impl PanePresentationSnapshot {
     fn from(pane: &crate::api::schema::PaneInfo) -> Self {
         Self {
+            lifecycle: pane.lifecycle.clone(),
             title: pane.title.clone(),
             display_agent: pane.display_agent.clone(),
             state_labels: pane.state_labels.clone(),
@@ -80,11 +82,13 @@ impl PanePresentationSnapshot {
     }
 
     fn from_event(
+        lifecycle: &Option<crate::api::schema::PaneAgentLifecycle>,
         title: &Option<String>,
         display_agent: &Option<String>,
         state_labels: &std::collections::HashMap<String, String>,
     ) -> Self {
         Self {
+            lifecycle: lifecycle.clone(),
             title: title.clone(),
             display_agent: display_agent.clone(),
             state_labels: state_labels.clone(),
@@ -217,6 +221,7 @@ impl ActiveSubscription {
                         pane_id: probe.pane_id.clone(),
                         workspace_id: probe.workspace_id,
                         agent_status: probe.agent_status,
+                        lifecycle: probe.lifecycle,
                         agent: probe.agent,
                         title: probe.title,
                         display_agent: probe.display_agent,
@@ -429,6 +434,7 @@ impl ActiveAgentStatusChangedSubscription {
             pane_id,
             workspace_id,
             agent_status,
+            lifecycle,
             agent,
             title,
             display_agent,
@@ -442,6 +448,7 @@ impl ActiveAgentStatusChangedSubscription {
         }
         self.last_status = Some(agent_status);
         self.last_presentation = Some(PanePresentationSnapshot::from_event(
+            &lifecycle,
             &title,
             &display_agent,
             &state_labels,
@@ -460,6 +467,7 @@ impl ActiveAgentStatusChangedSubscription {
                 pane_id,
                 workspace_id,
                 agent_status,
+                lifecycle,
                 agent,
                 title,
                 display_agent,
@@ -529,6 +537,7 @@ impl ActiveAgentStatusChangedSubscription {
                 pane_id: pane.pane_id,
                 workspace_id: pane.workspace_id,
                 agent_status: current_status,
+                lifecycle: pane.lifecycle,
                 agent: pane.agent,
                 title: pane.title,
                 display_agent: pane.display_agent,
@@ -675,6 +684,7 @@ mod tests {
                 pane_id: "pane_1".into(),
                 workspace_id: "workspace_1".into(),
                 agent_status: AgentStatus::Working,
+                lifecycle: None,
                 agent: Some("pi".into()),
                 title: title.map(str::to_string),
                 display_agent: None,
@@ -709,6 +719,7 @@ mod tests {
             terminal_title_stripped: None,
             display_agent: None,
             agent_status: AgentStatus::Unknown,
+            lifecycle: None,
             state_labels: HashMap::new(),
             tokens: HashMap::new(),
             agent_session: None,
@@ -816,6 +827,7 @@ mod tests {
                         pane_id: "pane_1".into(),
                         workspace_id: "workspace_1".into(),
                         agent_status: AgentStatus::Working,
+                        lifecycle: None,
                         agent: Some("pi".into()),
                         title: Some("stale initial snapshot".into()),
                         display_agent: None,
@@ -901,6 +913,7 @@ mod tests {
             status_filter: None,
             last_status: Some(AgentStatus::Working),
             last_presentation: Some(PanePresentationSnapshot {
+                lifecycle: None,
                 title: None,
                 display_agent: None,
                 state_labels: HashMap::new(),
@@ -938,6 +951,7 @@ mod tests {
             status_filter: Some(AgentStatus::Working),
             last_status: Some(AgentStatus::Working),
             last_presentation: Some(PanePresentationSnapshot {
+                lifecycle: None,
                 title: None,
                 display_agent: None,
                 state_labels: HashMap::new(),
@@ -947,6 +961,7 @@ mod tests {
                 pane_id: "pane_1".into(),
                 workspace_id: "workspace_1".into(),
                 agent_status: AgentStatus::Working,
+                lifecycle: None,
                 agent: Some("pi".into()),
                 title: None,
                 display_agent: None,
@@ -983,6 +998,7 @@ mod tests {
             status_filter: Some(AgentStatus::Working),
             last_status: Some(AgentStatus::Working),
             last_presentation: Some(PanePresentationSnapshot {
+                lifecycle: None,
                 title: Some("short lived".into()),
                 display_agent: None,
                 state_labels: HashMap::new(),
@@ -992,6 +1008,7 @@ mod tests {
                 pane_id: "pane_1".into(),
                 workspace_id: "workspace_1".into(),
                 agent_status: AgentStatus::Working,
+                lifecycle: None,
                 agent: Some("pi".into()),
                 title: Some("short lived".into()),
                 display_agent: None,

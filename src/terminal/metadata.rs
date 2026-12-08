@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
-use crate::detect::AgentState;
+use crate::detect::{Agent, AgentState};
 
 use super::{TerminalState, TerminalStateMutation};
 
@@ -41,6 +41,7 @@ pub struct EffectivePresentation {
     pub title: Option<String>,
     pub display_agent: Option<String>,
     pub state_labels: HashMap<String, String>,
+    pub lifecycle: Option<crate::api::schema::PaneAgentLifecycle>,
 }
 
 impl EffectivePresentation {
@@ -49,6 +50,7 @@ impl EffectivePresentation {
             title: None,
             display_agent: None,
             state_labels: HashMap::new(),
+            lifecycle: None,
         }
     }
 }
@@ -394,7 +396,7 @@ impl TerminalState {
 
     fn effective_presentation_for_state_at_with_ttl(
         &self,
-        _state: AgentState,
+        state: AgentState,
         now: Instant,
         enforce_ttl: bool,
     ) -> EffectivePresentation {
@@ -402,6 +404,39 @@ impl TerminalState {
         presentation.title = self.newest_metadata_title(now, enforce_ttl);
         presentation.display_agent = self.newest_metadata_display_agent(now, enforce_ttl);
         presentation.state_labels = self.effective_metadata_state_labels(now, enforce_ttl);
+        presentation.lifecycle = self.pane_lifecycle.clone();
+        if self.effective_known_agent() == Some(Agent::Codex) && state == AgentState::Blocked {
+            if let Some(attention) = self.codex_attention {
+                presentation
+                    .lifecycle
+                    .get_or_insert_with(Default::default)
+                    .attention_reason = Some(attention);
+            }
+        }
+        if let Some(lifecycle) = &mut presentation.lifecycle {
+            use crate::api::schema::{AgentAttentionReason, AgentMode};
+            if state != AgentState::Blocked {
+                lifecycle.attention_reason = None;
+            }
+            match (state, lifecycle.mode, lifecycle.attention_reason) {
+                (AgentState::Working, Some(AgentMode::Plan), _) => {
+                    presentation
+                        .state_labels
+                        .insert("working".into(), "Planning".into());
+                }
+                (AgentState::Blocked, _, Some(reason)) => {
+                    let label = match reason {
+                        AgentAttentionReason::Question => "Question",
+                        AgentAttentionReason::Approval => "Approval",
+                        AgentAttentionReason::PlanReview => "Plan review",
+                    };
+                    presentation
+                        .state_labels
+                        .insert("blocked".into(), label.into());
+                }
+                _ => {}
+            }
+        }
         presentation
     }
 

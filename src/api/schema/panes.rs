@@ -403,6 +403,8 @@ crate::cli::projection::cli_params! {
 crate::cli::projection::cli_params! {
     #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
     pub struct PaneReportAgentParams => PaneReportAgentProjection {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub lifecycle: Option<super::PaneAgentLifecycle> => Field::new(None::<super::PaneAgentLifecycle>),
         pub pane_id: String => Field::new(String::new()).input(binding::pane_id()),
         pub source: String => Field::new(String::new()).input(binding::source()),
         pub agent: String => Field::new(String::new()).input(binding::text("agent", "LABEL").required()),
@@ -425,6 +427,8 @@ crate::cli::projection::cli_params! {
 crate::cli::projection::cli_params! {
     #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
     pub struct PaneReportAgentSessionParams => PaneReportSessionProjection {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        pub codex_rollout_path: Option<String> => Field::new(None).input(binding::optional_text("codex-rollout-path", "PATH").path()),
         pub pane_id: String => Field::new(String::new()).input(binding::pane_id()),
         pub source: String => Field::new(String::new()).input(binding::source()),
         pub agent: String => Field::new(String::new()).input(binding::text("agent", "LABEL").required()),
@@ -532,6 +536,8 @@ pub struct PaneInfo {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub display_agent: Option<String>,
     pub agent_status: AgentStatus,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lifecycle: Option<super::PaneAgentLifecycle>,
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
     pub state_labels: HashMap<String, String>,
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]

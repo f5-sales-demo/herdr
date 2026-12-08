@@ -35,11 +35,12 @@ mod terminal;
 mod xtgettcap;
 
 use self::agent_detection::{
-    codex_prompt_ready, decide_detection_screen_read, decide_screen_detection_publish,
-    detection_update_for_publish_with_osc, mark_detection_content_changed,
-    observe_detection_content_change, DetectionPublishDecision, DetectionScreenReadDecision,
-    DetectionScreenReadInput, DetectionTextCache, PendingIdleConfirmation,
-    ScreenDetectionPublishInput, AGENT_PENDING_IDLE_RECHECK, AGENT_STARTUP_GRACE_WINDOW,
+    codex_attention, codex_prompt_ready, decide_detection_screen_read,
+    decide_screen_detection_publish, detection_update_for_publish_with_osc,
+    mark_detection_content_changed, observe_detection_content_change, DetectionPublishDecision,
+    DetectionScreenReadDecision, DetectionScreenReadInput, DetectionTextCache,
+    PendingIdleConfirmation, ScreenDetectionPublishInput, AGENT_PENDING_IDLE_RECHECK,
+    AGENT_STARTUP_GRACE_WINDOW,
 };
 use self::background_agent::{AgentJobStatus, AgentJobTracker};
 #[cfg(test)]
@@ -359,6 +360,26 @@ async fn publish_codex_prompt_observation(
         .await
     {
         warn!(pane = pane_id.raw(), %err, "failed to deliver Codex prompt observation");
+    }
+}
+
+async fn publish_codex_attention(
+    events: &mpsc::Sender<AppEvent>,
+    pane_id: PaneId,
+    agent: Option<Agent>,
+    content: &str,
+    detection: Option<&crate::detect::AgentDetection>,
+    last: &mut Option<crate::api::schema::AgentAttentionReason>,
+) {
+    let attention = (agent == Some(Agent::Codex)
+        && detection.is_some_and(|detection| detection.state == AgentState::Blocked))
+    .then(|| codex_attention(content))
+    .flatten();
+    if attention != *last {
+        *last = attention;
+        let _ = events
+            .send(AppEvent::CodexAttentionObserved { pane_id, attention })
+            .await;
     }
 }
 
@@ -1044,6 +1065,7 @@ fn spawn_basic_detection_task(
         let mut agent_startup_grace_until = None;
         let mut pending_idle = PendingIdleConfirmation::default();
         let mut last_codex_prompt_ready = false;
+        let mut last_codex_attention = None;
         let mut last_self_reported_shell_check = None;
         let mut agent_job = AgentJobTracker::default();
 
@@ -1271,6 +1293,15 @@ fn spawn_basic_detection_task(
                 &osc_progress,
                 process_exited,
             );
+            publish_codex_attention(
+                &state_events,
+                pane_id,
+                agent,
+                content,
+                screen_detection.as_ref(),
+                &mut last_codex_attention,
+            )
+            .await;
             publish_codex_prompt_observation(
                 &state_events,
                 pane_id,
@@ -3006,6 +3037,7 @@ impl PaneRuntime {
                 let mut agent_startup_grace_until = None;
                 let mut pending_idle = PendingIdleConfirmation::default();
                 let mut last_codex_prompt_ready = false;
+                let mut last_codex_attention = None;
                 let mut last_self_reported_shell_check = None;
                 let mut agent_job = AgentJobTracker::default();
 
@@ -3318,6 +3350,15 @@ impl PaneRuntime {
                         &osc_progress,
                         process_exited,
                     );
+                    publish_codex_attention(
+                        &state_events,
+                        pane_id,
+                        agent,
+                        content,
+                        screen_detection.as_ref(),
+                        &mut last_codex_attention,
+                    )
+                    .await;
                     publish_codex_prompt_observation(
                         &state_events,
                         pane_id,

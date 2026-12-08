@@ -282,6 +282,7 @@ struct ServerCapabilitiesJson {
     health_check: bool,
     worker_context_handoff: Option<u32>,
     xcsh_semantic_tracking: Option<u32>,
+    pane_agent_lifecycle: Option<u32>,
     agent_recaps: Option<u32>,
     ssh_agent_registration: bool,
 }
@@ -331,6 +332,7 @@ fn server_status_json(server: &ServerRuntimeStatus) -> ServerStatusJson {
                     health_check: capabilities.health_check,
                     worker_context_handoff: capabilities.worker_context_handoff,
                     xcsh_semantic_tracking: capabilities.xcsh_semantic_tracking,
+                    pane_agent_lifecycle: capabilities.pane_agent_lifecycle,
                     agent_recaps: capabilities.agent_recaps,
                     ssh_agent_registration: capabilities.ssh_agent_registration,
                 }),
@@ -437,6 +439,7 @@ mod tests {
                 agent_interactions: Some(1),
                 worker_context_handoff: Some(1),
                 xcsh_semantic_tracking: Some(1),
+                pane_agent_lifecycle: None,
                 ssh_agent_registration: false,
             }),
         }

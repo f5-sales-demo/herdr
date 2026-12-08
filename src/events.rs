@@ -99,6 +99,14 @@ pub enum AppEvent {
     },
     /// The current Codex input screen is visible during managed startup.
     CodexPromptObserved { pane_id: PaneId, ready: bool },
+    CodexAttentionObserved {
+        pane_id: PaneId,
+        attention: Option<crate::api::schema::AgentAttentionReason>,
+    },
+    CodexTurnObserved {
+        pane_id: PaneId,
+        lifecycle: crate::api::schema::PaneAgentLifecycle,
+    },
     /// Fallback detector state changed in a pane.
     StateChanged {
         pane_id: PaneId,
@@ -118,6 +126,7 @@ pub enum AppEvent {
         message: Option<String>,
         seq: Option<u64>,
         session_ref: Option<crate::agent_resume::AgentSessionRef>,
+        lifecycle: Option<crate::api::schema::PaneAgentLifecycle>,
     },
     /// Agent session identity was reported without state authority.
     AgentSessionReported {

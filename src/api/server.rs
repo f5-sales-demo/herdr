@@ -88,6 +88,7 @@ fn default_capabilities() -> Option<ServerCapabilities> {
         agent_interactions: Some(1),
         worker_context_handoff: Some(1),
         xcsh_semantic_tracking: Some(1),
+        pane_agent_lifecycle: Some(1),
         ssh_agent_registration: false,
     })
 }
@@ -1386,6 +1387,7 @@ mod tests {
             terminal_title_stripped: None,
             display_agent: None,
             agent_status,
+            lifecycle: None,
             state_labels: HashMap::new(),
             tokens: HashMap::new(),
             agent_session: None,
@@ -1645,6 +1647,7 @@ mod tests {
                 agent_interactions: Some(1),
                 worker_context_handoff: Some(1),
                 xcsh_semantic_tracking: Some(1),
+                pane_agent_lifecycle: None,
                 ssh_agent_registration: false,
             }),
             None,

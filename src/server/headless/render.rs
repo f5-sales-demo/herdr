@@ -1,6 +1,66 @@
 use super::*;
 
 impl HeadlessServer {
+    pub(super) fn send_client_shell_projection(&mut self, client_id: u64) -> std::io::Result<u64> {
+        let client = self
+            .clients
+            .get_mut(&client_id)
+            .ok_or_else(|| std::io::Error::other("client shell disconnected"))?;
+        let agent_view = self.app.state.agent_view_override.clone();
+        let (mut snapshot, mut completions) = client_shell_snapshot(
+            &self.app,
+            &self.client_shell_boot_id,
+            client.shell_projection_revision,
+            None,
+            client.shell_location.as_ref(),
+        );
+        snapshot.config_diagnostic = if client.shell_uses_endpoint_keybindings {
+            self.server_config_diagnostic.clone()
+        } else {
+            self.server_config_diagnostic_without_keybindings.clone()
+        };
+        if client.shell_snapshot.as_ref() == Some(&snapshot)
+            && client.shell_agent_completions.as_ref() == Some(&completions)
+            && client.shell_agent_view == agent_view
+        {
+            return Ok(client.shell_projection_revision);
+        }
+
+        let revision = client.shell_projection_revision.saturating_add(1);
+        snapshot.revision = revision;
+        completions.revision = revision;
+        let mut frames = Vec::with_capacity(3);
+        if agent_view.is_some() || client.shell_agent_view.is_some() {
+            let message = crate::protocol::endpoint::agent_view_projection_message(
+                &snapshot.boot_id,
+                revision,
+                agent_view.as_ref(),
+            )
+            .map_err(std::io::Error::other)?;
+            frames.push(Self::frame_server_message(&message).map_err(std::io::Error::other)?);
+        }
+        let completion_message = crate::protocol::endpoint::agent_completions_message(&completions)
+            .map_err(std::io::Error::other)?;
+        frames
+            .push(Self::frame_server_message(&completion_message).map_err(std::io::Error::other)?);
+        let snapshot_message = crate::protocol::endpoint::snapshot_message(&snapshot)
+            .map_err(std::io::Error::other)?;
+        frames.push(Self::frame_server_message(&snapshot_message).map_err(std::io::Error::other)?);
+
+        let writer = client
+            .writer
+            .as_ref()
+            .ok_or_else(|| std::io::Error::other("client shell writer unavailable"))?;
+        for frame in frames {
+            writer.control.send(frame).map_err(std::io::Error::other)?;
+        }
+        client.shell_projection_revision = revision;
+        client.shell_snapshot = Some(snapshot);
+        client.shell_agent_completions = Some(completions);
+        client.shell_agent_view = agent_view;
+        Ok(revision)
+    }
+
     pub(super) fn note_interactive_input(&mut self, pane_id: crate::layout::PaneId, now: Instant) {
         self.interactive_input_deadlines
             .retain(|_, deadline| *deadline > now);
@@ -624,114 +684,19 @@ impl HeadlessServer {
             };
             let mut shell_projection_revision = 0;
             if matches!(mode, ClientConnectionMode::ClientShell) {
-                let location = self
-                    .clients
-                    .get(&client_id)
-                    .and_then(|client| client.shell_location.clone());
-                let agent_view = self.app.state.agent_view_override.clone();
-                let Some(client) = self.clients.get_mut(&client_id) else {
-                    continue;
-                };
-                let (mut candidate, mut completions) = client_shell_snapshot(
-                    &self.app,
-                    &self.client_shell_boot_id,
-                    client.shell_projection_revision,
-                    None,
-                    location.as_ref(),
-                );
-                candidate.config_diagnostic = if client.shell_uses_endpoint_keybindings {
-                    self.server_config_diagnostic.clone()
-                } else {
-                    self.server_config_diagnostic_without_keybindings.clone()
-                };
-                candidate.revision = client.shell_projection_revision;
-                if client.shell_snapshot.as_ref() != Some(&candidate)
-                    || client.shell_agent_completions.as_ref() != Some(&completions)
-                    || client.shell_agent_view != agent_view
-                {
-                    client.shell_projection_revision =
-                        client.shell_projection_revision.saturating_add(1);
-                    candidate.revision = client.shell_projection_revision;
-                    completions.revision = candidate.revision;
-                    let completion_framed =
-                        match crate::protocol::endpoint::agent_completions_message(&completions)
-                            .map_err(std::io::Error::other)
-                            .and_then(|message| {
-                                Self::frame_server_message(&message).map_err(std::io::Error::other)
-                            }) {
-                            Ok(message) => message,
-                            Err(err) => {
-                                warn!(client_id, err = %err, "failed to frame agent completions");
-                                broken_clients.push(client_id);
-                                continue;
-                            }
-                        };
-                    let projection_message = if agent_view.is_some()
-                        || client.shell_agent_view.is_some()
-                    {
-                        match crate::protocol::endpoint::agent_view_projection_message(
-                            &candidate.boot_id,
-                            candidate.revision,
-                            agent_view.as_ref(),
-                        ) {
-                            Ok(message) => Some(message),
-                            Err(err) => {
-                                warn!(client_id, err = %err, "failed to encode endpoint agent view");
-                                broken_clients.push(client_id);
-                                continue;
-                            }
-                        }
-                    } else {
-                        None
-                    };
-                    let snapshot_message =
-                        match crate::protocol::endpoint::snapshot_message(&candidate) {
-                            Ok(message) => message,
-                            Err(err) => {
-                                warn!(client_id, err = %err, "failed to encode endpoint snapshot");
-                                broken_clients.push(client_id);
-                                continue;
-                            }
-                        };
-                    let projection_framed = match projection_message
-                        .as_ref()
-                        .map(Self::frame_server_message)
-                        .transpose()
-                    {
-                        Ok(framed) => framed,
-                        Err(err) => {
-                            warn!(client_id, err = %err, "failed to frame endpoint agent view");
-                            broken_clients.push(client_id);
-                            continue;
-                        }
-                    };
-                    let snapshot_framed = match Self::frame_server_message(&snapshot_message) {
-                        Ok(framed) => framed,
-                        Err(err) => {
-                            warn!(client_id, err = %err, "failed to frame endpoint snapshot");
-                            broken_clients.push(client_id);
-                            continue;
-                        }
-                    };
-                    let Some(writer) = client.writer.as_ref() else {
-                        broken_clients.push(client_id);
-                        continue;
-                    };
-                    if projection_framed.is_some_and(|framed| writer.control.send(framed).is_err())
-                        || writer.control.send(completion_framed).is_err()
-                        || writer.control.send(snapshot_framed).is_err()
-                    {
+                match self.send_client_shell_projection(client_id) {
+                    Ok(revision) => shell_projection_revision = revision,
+                    Err(error) => {
+                        warn!(client_id, %error, "failed to send client shell projection");
                         broken_clients.push(client_id);
                         continue;
                     }
-                    client.shell_snapshot = Some(candidate);
-                    client.shell_agent_completions = Some(completions);
-                    client.shell_agent_view = agent_view;
                 }
-                shell_projection_revision = client.shell_projection_revision;
-                if !client.shell_surface_active {
-                    client.clear_deferred_render();
-                    continue;
+                if let Some(client) = self.clients.get_mut(&client_id) {
+                    if !client.shell_surface_active {
+                        client.clear_deferred_render();
+                        continue;
+                    }
                 }
             }
             let mut surface_parts = None;

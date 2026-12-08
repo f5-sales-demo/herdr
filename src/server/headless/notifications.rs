@@ -29,7 +29,7 @@ impl HeadlessServer {
         self.forward_semantic_agent_transition(
             update.ws_idx,
             update.pane_id,
-            update.previous_state,
+            update.notification_previous_state(),
             update.state,
             update.previous_agent_label.as_deref(),
             update.agent_label.as_deref(),
@@ -93,19 +93,36 @@ impl HeadlessServer {
         let agent = known_agent
             .map(crate::detect::agent_label)
             .map(str::to_owned);
-        self.send_to_client_shells(ServerMessage::SemanticNotification(
-            protocol::SemanticNotification {
-                kind: semantic_kind,
-                title: format!("{agent_label} {event_text}"),
-                body: non_empty_body(&context),
-                sound,
-                agent,
-                workspace_id: Some(workspace_id),
-                tab_id: Some(tab_id),
-                pane_id: Some(public_pane_id),
-                position: None,
-            },
-        ))
+        let notification = ServerMessage::SemanticNotification(protocol::SemanticNotification {
+            kind: semantic_kind,
+            title: format!("{agent_label} {event_text}"),
+            body: non_empty_body(&context),
+            sound,
+            agent,
+            workspace_id: Some(workspace_id),
+            tab_id: Some(tab_id),
+            pane_id: Some(public_pane_id),
+            position: None,
+        });
+        if semantic_kind == protocol::SemanticNotificationKind::Finished {
+            // A delayed outcome can complete a pane whose last projection was Idle.
+            // Queue the completion and matching projection on the control channel
+            // before the notification the client validates against that projection.
+            let shells: Vec<_> = self
+                .clients
+                .iter()
+                .filter_map(|(&id, client)| {
+                    matches!(client.mode, ClientConnectionMode::ClientShell).then_some(id)
+                })
+                .collect();
+            for client_id in shells {
+                if let Err(error) = self.send_client_shell_projection(client_id) {
+                    warn!(client_id, %error, "failed to publish the completion projection");
+                    self.remove_client_and_resize_if_needed(client_id);
+                }
+            }
+        }
+        self.send_to_client_shells(notification)
     }
 
     pub(super) fn forward_pane_state_update_notifications_to_clients(
@@ -126,7 +143,7 @@ impl HeadlessServer {
         if !update.suppress_completion && self.app.state.sound.allows(update.known_agent) {
             if let Some(sound) = crate::app::actions::notification_sound_for_state_change(
                 suppress_active_tab_notifications,
-                update.previous_state,
+                update.notification_previous_state(),
                 update.state,
             ) {
                 self.send_notify_to_foreground_client(
@@ -338,6 +355,15 @@ impl HeadlessServer {
                 self.send_to_foreground_client(ServerMessage::Clipboard { data });
                 false
             }
+            AppEvent::CodexTurnObserved { .. } => {
+                self.sync_foreground_client_state();
+                let updates = self.app.handle_internal_event_with_pane_updates(ev);
+                for update in &updates {
+                    self.forward_semantic_agent_notification(update);
+                    self.forward_pane_state_update_notifications_to_clients(update);
+                }
+                !updates.is_empty()
+            }
             AppEvent::StateChanged { pane_id, agent, .. } => {
                 // Capture toast before handling.
                 let toast_before = self.app.state.toast.clone();
@@ -430,6 +456,7 @@ impl HeadlessServer {
                 true
             }
             AppEvent::HookStateReported {
+                lifecycle: None,
                 pane_id,
                 agent_label,
                 ..
