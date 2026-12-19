@@ -116,7 +116,7 @@ impl HeadlessServer {
                 })
                 .collect();
             for client_id in shells {
-                if let Err(error) = self.send_client_shell_projection(client_id) {
+                if let Err(error) = self.send_client_shell_projection(client_id, true) {
                     warn!(client_id, %error, "failed to publish the completion projection");
                     self.remove_client_and_resize_if_needed(client_id);
                 }
@@ -454,6 +454,15 @@ impl HeadlessServer {
                 }
 
                 true
+            }
+            AppEvent::ProgramStatusChanged { .. } => {
+                self.sync_foreground_client_state();
+                let pane_updates = self.app.handle_internal_event_with_pane_updates(ev);
+                for update in &pane_updates {
+                    self.forward_semantic_agent_notification(update);
+                    self.forward_pane_state_update_notifications_to_clients(update);
+                }
+                !pane_updates.is_empty()
             }
             AppEvent::HookStateReported {
                 lifecycle: None,

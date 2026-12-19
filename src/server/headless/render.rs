@@ -1,11 +1,19 @@
 use super::*;
 
 impl HeadlessServer {
-    pub(super) fn send_client_shell_projection(&mut self, client_id: u64) -> std::io::Result<u64> {
+    pub(super) fn send_client_shell_projection(
+        &mut self,
+        client_id: u64,
+        required_for_notification: bool,
+    ) -> std::io::Result<u64> {
         let client = self
             .clients
             .get_mut(&client_id)
             .ok_or_else(|| std::io::Error::other("client shell disconnected"))?;
+        let writer = client
+            .writer
+            .as_ref()
+            .ok_or_else(|| std::io::Error::other("client shell writer unavailable"))?;
         let agent_view = self.app.state.agent_view_override.clone();
         let (mut snapshot, mut completions) = client_shell_snapshot(
             &self.app,
@@ -23,13 +31,16 @@ impl HeadlessServer {
             && client.shell_agent_completions.as_ref() == Some(&completions)
             && client.shell_agent_view == agent_view
         {
+            if required_for_notification {
+                writer.control.pin_state()?;
+            }
             return Ok(client.shell_projection_revision);
         }
 
         let revision = client.shell_projection_revision.saturating_add(1);
         snapshot.revision = revision;
         completions.revision = revision;
-        let mut frames = Vec::with_capacity(3);
+        let mut framed = Vec::new();
         if agent_view.is_some() || client.shell_agent_view.is_some() {
             let message = crate::protocol::endpoint::agent_view_projection_message(
                 &snapshot.boot_id,
@@ -37,22 +48,25 @@ impl HeadlessServer {
                 agent_view.as_ref(),
             )
             .map_err(std::io::Error::other)?;
-            frames.push(Self::frame_server_message(&message).map_err(std::io::Error::other)?);
+            framed = Self::frame_server_message(&message).map_err(std::io::Error::other)?;
         }
         let completion_message = crate::protocol::endpoint::agent_completions_message(&completions)
             .map_err(std::io::Error::other)?;
-        frames
-            .push(Self::frame_server_message(&completion_message).map_err(std::io::Error::other)?);
         let snapshot_message = crate::protocol::endpoint::snapshot_message(&snapshot)
             .map_err(std::io::Error::other)?;
-        frames.push(Self::frame_server_message(&snapshot_message).map_err(std::io::Error::other)?);
-
-        let writer = client
-            .writer
-            .as_ref()
-            .ok_or_else(|| std::io::Error::other("client shell writer unavailable"))?;
-        for frame in frames {
-            writer.control.send(frame).map_err(std::io::Error::other)?;
+        let completion_framed =
+            Self::frame_server_message(&completion_message).map_err(std::io::Error::other)?;
+        let snapshot_framed =
+            Self::frame_server_message(&snapshot_message).map_err(std::io::Error::other)?;
+        framed.reserve_exact(completion_framed.len() + snapshot_framed.len());
+        framed.extend_from_slice(&completion_framed);
+        framed.extend_from_slice(&snapshot_framed);
+        writer
+            .control
+            .send_state(framed)
+            .map_err(std::io::Error::other)?;
+        if required_for_notification {
+            writer.control.pin_state()?;
         }
         client.shell_projection_revision = revision;
         client.shell_snapshot = Some(snapshot);
@@ -684,7 +698,7 @@ impl HeadlessServer {
             };
             let mut shell_projection_revision = 0;
             if matches!(mode, ClientConnectionMode::ClientShell) {
-                match self.send_client_shell_projection(client_id) {
+                match self.send_client_shell_projection(client_id, false) {
                     Ok(revision) => shell_projection_revision = revision,
                     Err(error) => {
                         warn!(client_id, %error, "failed to send client shell projection");
