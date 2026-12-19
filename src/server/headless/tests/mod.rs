@@ -8275,6 +8275,95 @@ fn codex_screen_idle_requires_a_matching_rollout_outcome() {
     assert!(completion_guard_notifications(&mut server, &control_rx).is_empty());
 }
 
+#[cfg(unix)]
+#[test]
+fn finished_keeps_matching_projection_when_a_newer_revision_is_queued() {
+    use crate::detect::{Agent, AgentState, ProgramStatus};
+    use api::schema::{AgentStatus, AgentTurnOutcome, PaneAgentLifecycle};
+    use protocol::SemanticNotificationKind::Finished;
+
+    let reader = ClientWriter::test_paused();
+    let (mut server, pane_id) = completion_guard_server(reader.clone());
+    let screen = |server: &mut HeadlessServer, state| {
+        server.handle_internal_event_with_forwarding(AppEvent::StateChanged {
+            pane_id,
+            agent: Some(Agent::Codex),
+            state,
+            visible_blocker: false,
+            visible_working: state == AgentState::Working,
+            process_exited: false,
+            observed_at: Instant::now(),
+        });
+    };
+    let observe = |server: &mut HeadlessServer, turn: &str, outcome| {
+        server.handle_internal_event_with_forwarding(AppEvent::CodexTurnObserved {
+            pane_id,
+            lifecycle: PaneAgentLifecycle {
+                turn_id: Some(turn.into()),
+                outcome: Some(outcome),
+                ..Default::default()
+            },
+        });
+    };
+
+    screen(&mut server, AgentState::Working);
+    server.handle_internal_event_with_forwarding(AppEvent::ProgramStatusChanged {
+        pane_id,
+        status: Some(ProgramStatus {
+            failed: false,
+            state: AgentState::Idle,
+            agent: Some(Agent::Pi),
+        }),
+        observed_at: Instant::now(),
+    });
+    assert_eq!(
+        lifecycle_agent(&mut server, pane_id).agent_status,
+        AgentStatus::Working
+    );
+    screen(&mut server, AgentState::Idle);
+    server.send_client_shell_projection(1, false).unwrap();
+
+    observe(&mut server, "succeeded", AgentTurnOutcome::Succeeded);
+    let done = lifecycle_agent(&mut server, pane_id);
+    assert_eq!(done.agent_status, AgentStatus::Done);
+    let completion = done.completion_seq.unwrap();
+    observe(&mut server, "failed", AgentTurnOutcome::Failed);
+    assert_eq!(
+        lifecycle_agent(&mut server, pane_id).agent_status,
+        AgentStatus::Idle
+    );
+    server.send_client_shell_projection(1, false).unwrap();
+
+    let messages: Vec<_> = reader
+        .test_drain()
+        .into_iter()
+        .map(read_server_message)
+        .collect();
+    let [ServerMessage::EndpointControl { kind, data }, ServerMessage::EndpointControl { kind: snapshot, .. }, ServerMessage::SemanticNotification(notification), ServerMessage::EndpointControl {
+        kind: newest,
+        data: latest,
+    }, ServerMessage::EndpointControl {
+        kind: latest_snapshot,
+        ..
+    }] = messages.as_slice()
+    else {
+        panic!("unexpected paused client messages: {messages:?}");
+    };
+    assert_eq!(kind, protocol::endpoint::AGENT_COMPLETIONS_KIND);
+    assert_eq!(newest, kind);
+    assert_eq!(snapshot, protocol::endpoint::ENDPOINT_SNAPSHOT_KIND);
+    assert_eq!(latest_snapshot, snapshot);
+    assert_eq!(notification.kind, Finished);
+    let projection: protocol::endpoint::EndpointAgentCompletions =
+        serde_json::from_str(data).unwrap();
+    let latest: protocol::endpoint::EndpointAgentCompletions =
+        serde_json::from_str(latest).unwrap();
+    assert_eq!(projection.completions.get(&done.pane_id), Some(&completion));
+    assert!(!latest.completions.contains_key(&done.pane_id));
+    assert!(latest.revision > projection.revision);
+    server.app.state.assert_invariants_for_test();
+}
+
 #[test]
 fn completion_guard_api_startup_blocker_respects_suppression() {
     use protocol::SemanticNotificationKind::{Finished, NeedsAttention};

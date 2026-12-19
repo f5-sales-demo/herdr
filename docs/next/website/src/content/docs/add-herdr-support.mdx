@@ -50,6 +50,14 @@ Only report when `HERDR_ENV=1` and the other variables are set. Outside Herdr, y
 
 To change how your agent appears without changing its state, such as a title or custom status text, see [Custom status labels](/docs/integrations/#custom-status-labels).
 
+## Report pane status from terminal output
+
+Applications can query OSC 7501 support by writing `ESC ] 7501 ; ? BEL` to the pane. Herdr replies with its supported states. A root status report has the form `ESC ] 7501 ; state=working:app=pi BEL`. Either BEL or the string terminator ends the sequence. Omit `id` or supply an empty ID for the root report.
+
+Use `working` and `blocked` while a turn is active, `done` when it succeeds, and `error` when it fails. Use `clear` to release the status. An error returns the pane to Idle without producing a Finished notification.
+
+Herdr gives established lifecycle integrations and detected Codex and xcsh processes precedence over OSC status. To confirm a turn outcome or report a resumable session, use the socket API. [Pane lifecycle reports](/docs/socket-api/#agent-state-reporting)
+
 ## Report the resume command
 
 Put the command that resumes the current session after `--`. Include the options that session needs, such as the model or permission mode, so the resumed session behaves the same:
