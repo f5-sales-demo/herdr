@@ -2863,43 +2863,48 @@ impl PaneRuntime {
             let child_pid = child_pid.clone();
             let child_wait_completed = child_wait_completed.clone();
             let events = events.clone();
-            let rt = tokio::runtime::Handle::current();
-            let mut child = spawned.child;
+            let child = spawned.child;
             if let Some(pid) = child.process_id() {
                 child_pid.store(pid, Ordering::Release);
                 crate::logging::pane_spawned(pane_id.raw(), pid);
             }
-            tokio::task::spawn_blocking(move || {
-                let (status, wait_error, exit_reason) = match child.wait() {
-                    Ok(status) => {
-                        let exit_reason = crate::platform::classify_child_exit(&status);
-                        let status_text = format!("{status:?}");
-                        crate::logging::pane_exited(pane_id.raw(), &status_text);
-                        (Some(status), None, exit_reason)
-                    }
-                    Err(e) => {
-                        crate::logging::pane_exit_failed(pane_id.raw(), &e.to_string());
-                        (
-                            None,
-                            Some(e.to_string()),
-                            crate::platform::ChildExitReason::WaitFailed,
-                        )
-                    }
-                };
+            tokio::spawn(async move {
+                let (status, wait_error, exit_reason) =
+                    match crate::pty::backend::wait_for_child(child).await {
+                        Ok(status) => {
+                            let exit_reason = crate::platform::classify_child_exit(&status);
+                            let status_text = format!("{status:?}");
+                            crate::logging::pane_exited(pane_id.raw(), &status_text);
+                            (Some(status), None, exit_reason)
+                        }
+                        Err(e) => {
+                            crate::logging::pane_exit_failed(pane_id.raw(), &e.to_string());
+                            (
+                                None,
+                                Some(e.to_string()),
+                                crate::platform::ChildExitReason::WaitFailed,
+                            )
+                        }
+                    };
                 child_wait_completed.store(true, Ordering::Release);
-                if let Err(e) = rt.block_on(events.send(AppEvent::PaneExitObserved {
-                    pane_id,
-                    status,
-                    error: wait_error,
-                })) {
+                if let Err(e) = events
+                    .send(AppEvent::PaneExitObserved {
+                        pane_id,
+                        status,
+                        error: wait_error,
+                    })
+                    .await
+                {
                     error!(pane = pane_id.raw(), err = %e, "failed to send pane exit evidence");
                     return;
                 }
-                // Use blocking send — PaneDied is critical, must not be dropped
-                if let Err(e) = rt.block_on(events.send(AppEvent::PaneDied {
-                    pane_id,
-                    exit_reason,
-                })) {
+                if let Err(e) = events
+                    .send(AppEvent::PaneDied {
+                        pane_id,
+                        exit_reason,
+                    })
+                    .await
+                {
                     error!(pane = pane_id.raw(), err = %e, "failed to send PaneDied event");
                 }
             });
