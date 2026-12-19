@@ -2382,34 +2382,25 @@ mod tests {
         let mut first = Workspace::test_new("first");
         first.identity_cwd = checkout.clone();
         first.worktree_space = Some(membership.clone());
-        let first_id = first.id.clone();
         let mut second = Workspace::test_new("second");
         second.identity_cwd = checkout.clone();
         second.worktree_space = Some(membership);
         let second_id = second.id.clone();
         app.state.workspaces = vec![first, second];
         app.state.ensure_test_terminals();
-        let (first_tx, _first_rx) = response_channel();
+        // Model a removal that has changed files while the checkout is still registered.
+        let checkout_key = crate::worktree::canonical_or_original(&checkout);
+        app.pending_api_worktree_remove_paths
+            .insert(checkout_key, 7);
+        std::fs::remove_file(checkout.join("README.md")).unwrap();
         let (second_tx, second_rx) = response_channel();
 
-        assert!(app.handle_deferred_worktree_api_request(
-            Request {
-                id: "first".into(),
-                method: crate::api::schema::Method::WorktreeRemove(WorktreeRemoveParams {
-                    workspace_id: first_id,
-                    force: true,
-                    trust_repository: false,
-                }),
-            },
-            first_tx,
-            false,
-        ));
         assert!(app.handle_deferred_worktree_api_request(
             Request {
                 id: "second".into(),
                 method: crate::api::schema::Method::WorktreeRemove(WorktreeRemoveParams {
                     workspace_id: second_id,
-                    force: true,
+                    force: false,
                     trust_repository: false,
                 }),
             },
@@ -2422,8 +2413,10 @@ mod tests {
         let error: ErrorResponse = serde_json::from_str(&response).unwrap();
         assert_eq!(error.error.code, "worktree_operation_in_progress");
 
-        let event = wait_for_app_event(&mut app);
-        app.handle_internal_event(event);
+        assert!(checkout.exists());
+        assert!(app.event_rx.try_recv().is_err());
+        let remove = crate::worktree::build_worktree_remove_command(&repo, &checkout, true, false);
+        crate::worktree::run_worktree_command(&remove).unwrap();
         let _ = std::fs::remove_dir_all(repo);
     }
 

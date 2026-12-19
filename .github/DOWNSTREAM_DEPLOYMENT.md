@@ -1,7 +1,7 @@
 # f5-sales-demo deployment
 
 The `f5-sales-demo/herdr` fork has one deployment path for supported macOS and
-Linux hosts. A successful CI run on `build-xcsh` triggers
+Linux hosts. A successful push-triggered CI run on `build-xcsh` starts
 `.github/workflows/downstream-release.yml`; maintainers do not build or copy
 release binaries by hand.
 
@@ -73,13 +73,12 @@ the two repositories use the same credential contract.
 ## Release flow
 
 1. Merge conventional `feat`, `fix`, `perf`, or `refactor` commits to
-   `build-xcsh` and require the push-triggered `CI` run to pass. Push CI is a
-   verification gate only and never creates a release.
-2. When the branch is ready to release, manually dispatch `CI` on
-   `build-xcsh`. Its successful completion is the explicit release-intent
-   signal. The downstream workflow derives the next SemVer, commits it, and
-   creates the matching annotated tag. This mirrors the `f5-sales-demo/xcsh`
-   separation between ordinary CI and an explicit version-release decision.
+   `build-xcsh` and confirm the push-triggered `CI` run passes.
+2. The successful run starts downstream release planning automatically. The
+   downstream workflow checks that the tested commit is still the branch tip
+   and derives the next SemVer from the changes since the last release tag.
+   When a release is due, it commits the version bump and creates the annotated
+   tag. A successful manual `CI` run on the branch can also start planning.
 3. Wait for both architecture builds on both operating systems. macOS binary
    notarization, package notarization, stapling, and Gatekeeper assessment must
    all pass.
