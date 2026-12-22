@@ -1,0 +1,216 @@
+{
+  "schema_version": 1,
+  "stable_source": "snapshot",
+  "current": "0.22.0",
+  "versions": [
+    {
+      "version": "0.22.0",
+      "tag": "v0.22.0",
+      "commit": "2511cfcd6c61a7ba124e1408d13f05740de9683b",
+      "source": "docs/next/website/src/content/docs"
+    },
+    {
+      "version": "0.21.1",
+      "tag": "v0.21.1",
+      "commit": "923e929950db8169a3a06ef7c0a8938e67e7526c",
+      "source": "docs/next/website/src/content/docs"
+    },
+    {
+      "version": "0.21.0",
+      "tag": "v0.21.0",
+      "commit": "9a495907022e13e4c869a12490c5db8c87b38264",
+      "source": "docs/next/website/src/content/docs"
+    },
+    {
+      "version": "0.20.4",
+      "tag": "v0.20.4",
+      "commit": "0c8d77b1924f4dbc50845f0ebffd9c30a35b14cd",
+      "source": "docs/next/website/src/content/docs"
+    },
+    {
+      "version": "0.20.3",
+      "tag": "v0.20.3",
+      "commit": "95f0a1d754dc5285701b5f8648b1b97424dedd07",
+      "source": "docs/next/website/src/content/docs"
+    },
+    {
+      "version": "0.20.2",
+      "tag": "v0.20.2",
+      "commit": "105ecf27ae959ad9b3c08d5de647255f67110d76",
+      "source": "docs/next/website/src/content/docs"
+    },
+    {
+      "version": "0.20.0",
+      "tag": "v0.20.0",
+      "commit": "b8280862828797d5b8251c1e61776d4deab80e24",
+      "source": "docs/next/website/src/content/docs"
+    },
+    {
+      "version": "0.19.4",
+      "tag": "v0.19.4",
+      "commit": "1a2f1278ba885f16851ed37b1fa2062ebb952650",
+      "source": "docs/next/website/src/content/docs"
+    },
+    {
+      "version": "0.19.3",
+      "tag": "v0.19.3",
+      "commit": "7935cc3a711558a6aae27e8f3e33cc2aa4935216",
+      "source": "docs/next/website/src/content/docs"
+    },
+    {
+      "version": "0.19.2",
+      "tag": "v0.19.2",
+      "commit": "2855646b1d824fa4d2330ff0c3e07a92223a3134",
+      "source": "docs/next/website/src/content/docs"
+    },
+    {
+      "version": "0.19.1",
+      "tag": "v0.19.1",
+      "commit": "dfe3b16630b7e530861ddf91d8de6ce0632902ad",
+      "source": "docs/next/website/src/content/docs"
+    },
+    {
+      "version": "0.19.0",
+      "tag": "v0.19.0",
+      "commit": "590d8d1af648ca68c543bde80d3b1307b2586592",
+      "source": "docs/next/website/src/content/docs"
+    },
+    {
+      "version": "0.18.0",
+      "tag": "v0.18.0",
+      "commit": "7950ca48d763851ff7094a6e1027fbf3a26859ea",
+      "source": "docs/next/website/src/content/docs"
+    },
+    {
+      "version": "0.17.0",
+      "tag": "v0.17.0",
+      "commit": "1ed09c9456e72cca38e2b2ae6dd662e4310cd9b8",
+      "source": "docs/next/website/src/content/docs"
+    },
+    {
+      "version": "0.16.1",
+      "tag": "v0.16.1",
+      "commit": "2eca4007f7ea322491c5a694ae994920cab0f60f",
+      "source": "docs/next/website/src/content/docs"
+    },
+    {
+      "version": "0.16.0",
+      "tag": "v0.16.0",
+      "commit": "acdb66922591d038a93fcce7c22582578d85aa09",
+      "source": "docs/next/website/src/content/docs"
+    },
+    {
+      "version": "0.9.0",
+      "tag": "v0.9.0",
+      "commit": "b99002ac99b09e00b4ca692436cb15a6b0d676f1",
+      "source": "docs/next/website/src/content/docs"
+    },
+    {
+      "version": "0.8.2",
+      "tag": "v0.8.2",
+      "commit": "9eb521456ac0d19d3ab3d9d7cea3cca10baa8a4c",
+      "source": "docs/next/website/src/content/docs"
+    },
+    {
+      "version": "0.8.0",
+      "tag": "v0.8.0",
+      "commit": "346411fa21afd297f5ed3b3fa56f9e3fbf7654b7",
+      "source": "docs/next/website/src/content/docs"
+    },
+    {
+      "version": "0.7.5",
+      "tag": "v0.7.5",
+      "source": "website/src/content/docs"
+    },
+    {
+      "version": "0.7.4",
+      "tag": "v0.7.4",
+      "source": "website/src/content/docs"
+    },
+    {
+      "version": "0.7.3",
+      "tag": "v0.7.3",
+      "source": "website/src/content/docs"
+    },
+    {
+      "version": "0.7.2",
+      "tag": "v0.7.2",
+      "source": "website/src/content/docs"
+    },
+    {
+      "version": "0.7.1",
+      "tag": "v0.7.1",
+      "source": "website/src/content/docs"
+    },
+    {
+      "version": "0.7.0",
+      "tag": "v0.7.0",
+      "source": "website/src/content/docs"
+    },
+    {
+      "version": "0.6.10",
+      "tag": "v0.6.10",
+      "source": "website/src/content/docs"
+    },
+    {
+      "version": "0.6.9",
+      "tag": "v0.6.9",
+      "source": "website/src/content/docs"
+    },
+    {
+      "version": "0.6.8",
+      "tag": "v0.6.8",
+      "source": "website/src/content/docs"
+    },
+    {
+      "version": "0.6.7",
+      "tag": "v0.6.7",
+      "source": "website/src/content/docs"
+    },
+    {
+      "version": "0.6.6",
+      "tag": "v0.6.6",
+      "source": "website/src/content/docs"
+    },
+    {
+      "version": "0.6.5",
+      "tag": "v0.6.5",
+      "source": "website/src/content/docs"
+    },
+    {
+      "version": "0.6.4",
+      "tag": "v0.6.4",
+      "source": "website/src/content/docs"
+    },
+    {
+      "version": "0.6.3",
+      "tag": "v0.6.3",
+      "source": "website/src/content/docs"
+    },
+    {
+      "version": "0.6.2",
+      "tag": "v0.6.2",
+      "source": "website/src/content/docs"
+    },
+    {
+      "version": "0.6.1",
+      "tag": "v0.6.1",
+      "source": "website/src/content/docs"
+    },
+    {
+      "version": "0.6.0",
+      "tag": "v0.6.0",
+      "source": "website/src/content/docs"
+    },
+    {
+      "version": "0.5.12",
+      "tag": "v0.5.12",
+      "source": "website/src/content/docs"
+    },
+    {
+      "version": "0.5.11",
+      "tag": "v0.5.11",
+      "source": "website/src/content/docs"
+    }
+  ]
+}

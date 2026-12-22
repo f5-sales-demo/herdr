@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "isolation": "dedicated_disposable_runtime",
+  "artifacts": {
+    "xcsh": {
+      "release_version": "REQUIRED",
+      "artifact_uri": "REQUIRED",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "herdr": {
+      "release_version": "REQUIRED",
+      "artifact_uri": "REQUIRED",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    "manager": {
+      "release_version": "REQUIRED",
+      "artifact_uri": "REQUIRED",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  },
+  "runtime": {
+    "broker_socket": "/isolated/state/control.sock",
+    "herdr_socket": "REQUIRED_FROM_CONTROLLER_RECEIPT",
+    "workspace_id": "REQUIRED_FROM_CONTROLLER_RECEIPT",
+    "xcsh_session_dir": "/isolated/state/xcsh-sessions",
+    "xcsh_model": "REQUIRED_CONFIGURED_NONSECRET_MODEL",
+    "controller_receipt": "/isolated/state/controller-receipt.json",
+    "controller_state_db": "/isolated/state/controller-actions.sqlite",
+    "cwd": "/isolated/xcsh-native-uat",
+    "fixture": {
+      "path": "REQUIRED_FROM_PREPARE_FIXTURE",
+      "value": "REQUIRED_RANDOM_VALUE",
+      "sha256": "REQUIRED_SHA256_OF_VALUE_PLUS_NEWLINE"
+    },
+    "xcsh_executable": "/installed/xcsh",
+    "xcsh_executable_sha256": "REQUIRED_PUBLISHED_ASSET_SHA256",
+    "xcsh_artifact_path": "/approved/xcsh-linux-x64"
+  },
+  "required_capabilities": [
+    "native_xcsh_admit",
+    "agent_turn_journal"
+  ]
+}

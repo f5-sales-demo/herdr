@@ -1,0 +1,342 @@
+{
+  "version": "0.22.0",
+  "protocol": 28,
+  "endpoint_generation": 1,
+  "notes": "## What's Changed\n* feat: support program status and preserve confirmed agent completion by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/160\n\n\n**Full Changelog**: https://github.com/f5-sales-demo/herdr/compare/v0.21.1...v0.22.0",
+  "assets": {
+    "linux-x86_64": "https://github.com/f5-sales-demo/herdr/releases/latest/download/herdr-linux-x86_64",
+    "linux-aarch64": "https://github.com/f5-sales-demo/herdr/releases/latest/download/herdr-linux-aarch64",
+    "macos-x86_64": "https://github.com/f5-sales-demo/herdr/releases/latest/download/herdr-macos-x86_64",
+    "macos-aarch64": "https://github.com/f5-sales-demo/herdr/releases/latest/download/herdr-macos-aarch64",
+    "windows-x86_64": "https://github.com/f5-sales-demo/herdr/releases/latest/download/herdr-windows-x86_64.zip"
+  },
+  "sha256": {
+    "linux-x86_64": "92d8b0a26f877163bb3c922a6385f15d0b1d26bd6b8996b1882dd6d4674bd0fa",
+    "linux-aarch64": "6bbc07439adfd0ff0e2cfc828cbe9d121fa30b08fdbc0d46860fe4a169d3f3e3",
+    "macos-x86_64": "ed803789d54a25cf6d6a409da3b9056abc1236a16598c840342d8db419676859",
+    "macos-aarch64": "af2ca30181dd83183eb071c764fac7e6bf5dadd6541ae945fc5ab642058befde",
+    "windows-x86_64": "b62a7e64a19d1bac26dfaa58ce7e5d4bb38e1bdba0cfdec0c168455c20307366"
+  },
+  "releases": {
+    "0.22.0": {
+      "notes": "## What's Changed\n* feat: support program status and preserve confirmed agent completion by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/160\n\n\n**Full Changelog**: https://github.com/f5-sales-demo/herdr/compare/v0.21.1...v0.22.0",
+      "protocol": 28,
+      "endpoint_generation": 1,
+      "assets": {
+        "linux-x86_64": "https://github.com/f5-sales-demo/herdr/releases/latest/download/herdr-linux-x86_64",
+        "linux-aarch64": "https://github.com/f5-sales-demo/herdr/releases/latest/download/herdr-linux-aarch64",
+        "macos-x86_64": "https://github.com/f5-sales-demo/herdr/releases/latest/download/herdr-macos-x86_64",
+        "macos-aarch64": "https://github.com/f5-sales-demo/herdr/releases/latest/download/herdr-macos-aarch64",
+        "windows-x86_64": "https://github.com/f5-sales-demo/herdr/releases/latest/download/herdr-windows-x86_64.zip"
+      },
+      "sha256": {
+        "linux-x86_64": "92d8b0a26f877163bb3c922a6385f15d0b1d26bd6b8996b1882dd6d4674bd0fa",
+        "linux-aarch64": "6bbc07439adfd0ff0e2cfc828cbe9d121fa30b08fdbc0d46860fe4a169d3f3e3",
+        "macos-x86_64": "ed803789d54a25cf6d6a409da3b9056abc1236a16598c840342d8db419676859",
+        "macos-aarch64": "af2ca30181dd83183eb071c764fac7e6bf5dadd6541ae945fc5ab642058befde",
+        "windows-x86_64": "b62a7e64a19d1bac26dfaa58ce7e5d4bb38e1bdba0cfdec0c168455c20307366"
+      }
+    },
+    "0.21.1": {
+      "notes": "## What's Changed\n* fix: backport independent Herdr runtime fixes by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/157\n\n\n**Full Changelog**: https://github.com/f5-sales-demo/herdr/compare/v0.21.0...v0.21.1",
+      "protocol": 28,
+      "endpoint_generation": 1,
+      "assets": {
+        "linux-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.21.1/herdr-linux-x86_64",
+        "linux-aarch64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.21.1/herdr-linux-aarch64",
+        "macos-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.21.1/herdr-macos-x86_64",
+        "macos-aarch64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.21.1/herdr-macos-aarch64",
+        "windows-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.21.1/herdr-windows-x86_64.zip"
+      },
+      "sha256": {
+        "linux-x86_64": "1e711ef30de59bd42ba58aa0a73717a54016482371d4b24559fb454e161972db",
+        "linux-aarch64": "a71d6985830589cbc8cf2ab318f872c971e0421aac6b067007628623010edf18",
+        "macos-x86_64": "50c181c62ab23f17f7a68f0fd71b10fc85a93b9aa3e5a95424ec31e6b31493ca",
+        "macos-aarch64": "cb25f85f84780e268c0e19e5f5dc078549a1ea2459b4e101cfbafb8c88fd31ba",
+        "windows-x86_64": "7c31ee2d5881875e142352fd8f86f487a23343912e16bd75401a57401303a17d"
+      }
+    },
+    "0.21.0": {
+      "notes": "## What's Changed\n* ci(release): complete macOS runner migration by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/148\n* ci(release): validate API notarization credentials by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/150\n* ci(release): validate legacy signing containers by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/152\n* feat: confirm pane turn success before Finished by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/154\n\n\n**Full Changelog**: https://github.com/f5-sales-demo/herdr/compare/v0.20.4...v0.21.0",
+      "protocol": 28,
+      "endpoint_generation": 1,
+      "assets": {
+        "linux-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.21.0/herdr-linux-x86_64",
+        "linux-aarch64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.21.0/herdr-linux-aarch64",
+        "macos-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.21.0/herdr-macos-x86_64",
+        "macos-aarch64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.21.0/herdr-macos-aarch64",
+        "windows-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.21.0/herdr-windows-x86_64.zip"
+      },
+      "sha256": {
+        "linux-x86_64": "99b61e7512caa89350cff57edec33673a3c0ed0b0d22dc89fe24108fc757bb10",
+        "linux-aarch64": "81cff178b70f3197ada90aa714e5248cfc243baeb5347a2633ce2d4e746488bb",
+        "macos-x86_64": "163bff111221c37a9a139114ed1c8ffc19d802a1ce726cde6fdfea8c8094c693",
+        "macos-aarch64": "de01c74dca51a2a74cdaaa352897a0e37c799d783221c4b7faeb012e328ac296",
+        "windows-x86_64": "ebefa0613062873d8b67ccb21f37ddf11c50cb7652ede819bbe7e92e7c219438"
+      }
+    },
+    "0.20.4": {
+      "notes": "## What's Changed\n* build: standardize fork workflow Bun runtime on 1.4.4 by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/146\n* fix(cli): synchronize official guidance and verify native xcsh lifecycle by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/144\n\n\n**Full Changelog**: https://github.com/f5-sales-demo/herdr/compare/v0.20.3...v0.20.4",
+      "protocol": 28,
+      "endpoint_generation": 1,
+      "assets": {
+        "linux-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.20.4/herdr-linux-x86_64",
+        "linux-aarch64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.20.4/herdr-linux-aarch64",
+        "macos-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.20.4/herdr-macos-x86_64",
+        "macos-aarch64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.20.4/herdr-macos-aarch64",
+        "windows-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.20.4/herdr-windows-x86_64.zip"
+      },
+      "sha256": {
+        "linux-x86_64": "c1eb82a5949282492b7cc6b9c5c0c65396135ab0fce95d00cf0272fd0c771a15",
+        "linux-aarch64": "c6efc054e871f76d8cc6b4d9820b66e55ed488d158e593ab3af343847ce88d40",
+        "macos-x86_64": "df30c9dd3d022a11a0d1b5f5d469ad8ce9112f0754b59699bfe7e8d2021ec96e",
+        "macos-aarch64": "a5ff7e902269d281a2257c4402442b77f702e79313192097734180fa1480a621",
+        "windows-x86_64": "0dd771ba93f21bc47868cfd8dc7f47332a3d1b35a609855e5a26dd2d3a7f77b1"
+      }
+    },
+    "0.20.3": {
+      "notes": "## What's Changed\n* fix(lifecycle): admit current xcsh builds and native acceptance modes by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/142\n\n\n**Full Changelog**: https://github.com/f5-sales-demo/herdr/compare/v0.20.2...v0.20.3",
+      "protocol": 28,
+      "endpoint_generation": 1,
+      "assets": {
+        "linux-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.20.3/herdr-linux-x86_64",
+        "linux-aarch64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.20.3/herdr-linux-aarch64",
+        "macos-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.20.3/herdr-macos-x86_64",
+        "macos-aarch64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.20.3/herdr-macos-aarch64",
+        "windows-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.20.3/herdr-windows-x86_64.zip"
+      },
+      "sha256": {
+        "linux-x86_64": "50bee1545033252ad2bec1718441bef97511b782767e308da654bf88bffb2436",
+        "linux-aarch64": "e19d278b128f046fcfc19ac9c3846f176dd1bf3ee12158aafd056807426bcfa3",
+        "macos-x86_64": "07803a0e196622a1c003221fc2aa9795ba3cb55dcc40b22d28a9fb6d8d07f34c",
+        "macos-aarch64": "2261cdb2025478bf65cdd4791ef5d8f19db2779e1b414d1fc796673dff1155c2",
+        "windows-x86_64": "63fd14b9a84263a33a326269af8cbedbecf7fa09ec095a5ba76fe5c177a4f5f1"
+      }
+    },
+    "0.20.2": {
+      "notes": "## What's Changed\n* fix(ci): validate PR constituents and merge provenance by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/141\n\n\n**Full Changelog**: https://github.com/f5-sales-demo/herdr/compare/v0.20.1...v0.20.2",
+      "protocol": 28,
+      "endpoint_generation": 1,
+      "assets": {
+        "linux-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.20.2/herdr-linux-x86_64",
+        "linux-aarch64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.20.2/herdr-linux-aarch64",
+        "macos-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.20.2/herdr-macos-x86_64",
+        "macos-aarch64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.20.2/herdr-macos-aarch64",
+        "windows-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.20.2/herdr-windows-x86_64.zip"
+      },
+      "sha256": {
+        "linux-x86_64": "2bfea122848d31e67c2ed3f8daf87c9c6594b835bd6aac111d58e8807df6e78c",
+        "linux-aarch64": "7abd64e742e2b29cbca33b6804bc0c0ca0a4fd62db1cde8b396cd8dbe1e3f1bc",
+        "macos-x86_64": "ca1db0bd8cb346144f0a08e2e7edc62902ead66180d13d01d8dafeb01bad4461",
+        "macos-aarch64": "1b4a5a201d8c8db2fe10f5af6f281f3708b2d069a57cb5674e029274537116e3",
+        "windows-x86_64": "6f75e3edba176f5d873f0536d2fee39d83f5f4297f2c425059adc3a1dfa35e43"
+      }
+    },
+    "0.20.0": {
+      "notes": "## What's Changed\n* feat(upstream)!: synchronize official Herdr through 2713feb by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/139\n\n\n**Full Changelog**: https://github.com/f5-sales-demo/herdr/compare/v0.19.4...v0.20.0",
+      "protocol": 28,
+      "endpoint_generation": 1,
+      "assets": {
+        "linux-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.20.0/herdr-linux-x86_64",
+        "linux-aarch64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.20.0/herdr-linux-aarch64",
+        "macos-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.20.0/herdr-macos-x86_64",
+        "macos-aarch64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.20.0/herdr-macos-aarch64",
+        "windows-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.20.0/herdr-windows-x86_64.zip"
+      },
+      "sha256": {
+        "linux-x86_64": "f032161571e9e94f3bb5335aeff33cc21a09ad05e6d92955affdc64b11305b12",
+        "linux-aarch64": "0d1053eff1280aae9bb2fd96c53ca407872cc675ea24c7b4735c7f591ba14af0",
+        "macos-x86_64": "df3ac73e07bef1823eaa6f15efd5a525e1b3cc0d829fabb670a841da024bf09f",
+        "macos-aarch64": "11802deaf1289fe9dc0fb96b11715fce836500d0749b98503f4e04b7cad05dd2",
+        "windows-x86_64": "48755cefb2d01df85d4c43f202f991228d7f16e059295dfe8c6c21951cb3d321"
+      }
+    },
+    "0.19.4": {
+      "notes": "## What's Changed\n* fix: preserve empty and partial waiting answers by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/137\n\n\n**Full Changelog**: https://github.com/f5-sales-demo/herdr/compare/v0.19.3...v0.19.4",
+      "protocol": 27,
+      "endpoint_generation": 1,
+      "assets": {
+        "linux-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.19.4/herdr-linux-x86_64",
+        "linux-aarch64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.19.4/herdr-linux-aarch64",
+        "macos-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.19.4/herdr-macos-x86_64",
+        "macos-aarch64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.19.4/herdr-macos-aarch64",
+        "windows-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.19.4/herdr-windows-x86_64.zip"
+      },
+      "sha256": {
+        "linux-x86_64": "19620e7fc6f37347e1478cc0533b629984f1bee966ac896cb5f434447ed0067c",
+        "linux-aarch64": "55415378f850025820cb7ab5728a1b2721246879a9ce7e6431be956a0a38e05c",
+        "macos-x86_64": "692659892053794169bcc81deb52a94a778fe20cb38b96b4305b89da244edde2",
+        "macos-aarch64": "34ca05f2187127eae2e6285c0181b727c4ec42eae73d0047c8570fe056db928b",
+        "windows-x86_64": "b2d064a0bb726eada8bec81bed7554a55a230c1e4e785138f641012cdc6ecbfe"
+      }
+    },
+    "0.19.3": {
+      "notes": "## What's Changed\n* fix: accept nonblocking waiting question payloads by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/135\n\n\n**Full Changelog**: https://github.com/f5-sales-demo/herdr/compare/v0.19.2...v0.19.3",
+      "protocol": 27,
+      "endpoint_generation": 1,
+      "assets": {
+        "linux-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.19.3/herdr-linux-x86_64",
+        "linux-aarch64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.19.3/herdr-linux-aarch64",
+        "macos-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.19.3/herdr-macos-x86_64",
+        "macos-aarch64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.19.3/herdr-macos-aarch64",
+        "windows-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.19.3/herdr-windows-x86_64.zip"
+      },
+      "sha256": {
+        "linux-x86_64": "417630640dc1fcc39be985a654990608cd366d6f3d69ecdb50e59bf5ed130d53",
+        "linux-aarch64": "1429dcda385ea53220a10541691f3e82542f0f4be620ae1e7cb354eb8cab4ec4",
+        "macos-x86_64": "82350fe6d8e8cb4861cc919c1f406da4988ba39f6361e466d37efa6173d8b789",
+        "macos-aarch64": "b22a4df189510dc1a844916e8e161d07d8f1c6281ed36c0be77deab8e4585e4c",
+        "windows-x86_64": "bce7efed3d0fa12f88a4790dd75b817b03cb6a46492591976ae28b39824ba37d"
+      }
+    },
+    "0.19.2": {
+      "notes": "## What's Changed\n* ci(downstream): admit green push CI for release planning by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/131\n* fix: bind managed xcsh launches by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/133\n\n\n**Full Changelog**: https://github.com/f5-sales-demo/herdr/compare/v0.19.1...v0.19.2",
+      "protocol": 27,
+      "endpoint_generation": 1,
+      "assets": {
+        "linux-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.19.2/herdr-linux-x86_64",
+        "linux-aarch64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.19.2/herdr-linux-aarch64",
+        "macos-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.19.2/herdr-macos-x86_64",
+        "macos-aarch64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.19.2/herdr-macos-aarch64",
+        "windows-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.19.2/herdr-windows-x86_64.zip"
+      },
+      "sha256": {
+        "linux-x86_64": "8de126f93b97a11a4ce7be84614acbc1f9bea7b6453300cd5e7b75b2e820b394",
+        "linux-aarch64": "dbf25d255a3dcfb5eb3f5bd5ac6f03a541736e56ecf451d789b2a9e3b877d00c",
+        "macos-x86_64": "36c933a42bc0506ff1ac4e74c90a4dcd2bdb06bf6845cda580ec3525601b890a",
+        "macos-aarch64": "f82bf856cf50904f007da1abe2139668ba70f0b81339f4ec198af30da6cd313a",
+        "windows-x86_64": "b0d3b75f70f57a9ea7bd6fb88cc3475703e841fb850d09a1d5658bd91409960b"
+      }
+    },
+    "0.19.1": {
+      "notes": "## What's Changed\n* fix: restore Kitty graphics capability propagation by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/129\n\n\n**Full Changelog**: https://github.com/f5-sales-demo/herdr/compare/v0.19.0...v0.19.1",
+      "protocol": 27,
+      "endpoint_generation": 1,
+      "assets": {
+        "linux-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.19.1/herdr-linux-x86_64",
+        "linux-aarch64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.19.1/herdr-linux-aarch64",
+        "macos-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.19.1/herdr-macos-x86_64",
+        "macos-aarch64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.19.1/herdr-macos-aarch64",
+        "windows-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.19.1/herdr-windows-x86_64.zip"
+      },
+      "sha256": {
+        "linux-x86_64": "23da9795e084403c0999e639f4058e902c2ee209c0b4c02ca0f1188448bffa8e",
+        "linux-aarch64": "a97c11dc553702a7d4f3ba276d9102d98384567db3a39929a1d880233280ee8d",
+        "macos-x86_64": "ae470a57b58964d2c00812f5754a19cc1c8e2cb73be76f34598ffe71360758e1",
+        "macos-aarch64": "3a2fcd6b6fcd946d8a63b804345a909edca66c7b4d6f8b23136311e95f63778f",
+        "windows-x86_64": "19a0ce56d9b3a1ab407fbcbad15c3bf7c29bd8f63051d4a8b6b1755b5015361a"
+      }
+    },
+    "0.19.0": {
+      "notes": "## What's Changed\n* docs(skill): add progressive Herdr operating guidance by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/119\n* fix(context): allow pairing from moved pane callers by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/120\n* feat(agent): retain session recaps by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/123\n* fix: rebind xcsh recap authority on session switch by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/125\n* docs(release): finalize recap notes and locale parity by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/127\n\n\n**Full Changelog**: https://github.com/f5-sales-demo/herdr/compare/v0.18.0...v0.19.0",
+      "protocol": 27,
+      "endpoint_generation": 1,
+      "assets": {
+        "linux-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.19.0/herdr-linux-x86_64",
+        "linux-aarch64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.19.0/herdr-linux-aarch64",
+        "macos-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.19.0/herdr-macos-x86_64",
+        "macos-aarch64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.19.0/herdr-macos-aarch64",
+        "windows-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.19.0/herdr-windows-x86_64.zip"
+      },
+      "sha256": {
+        "linux-x86_64": "3a39991e2880729de34bd524ffeb3b44bd4cc9e3fb116f21799bc5df2f2ada09",
+        "linux-aarch64": "0fd425388e04ffeff5ce75d81a8babc3c234f95cdb3b671fbe551e26e3ee23fa",
+        "macos-x86_64": "21fcd3006fbda88a984149a27afb08953e5d022139d276ff9214c955669597ab",
+        "macos-aarch64": "84425dcd967358b1c50f11032a6af2053fd99a6f46b79017f0f582ae5e3b4d5b",
+        "windows-x86_64": "efcda86cb0986dcb8d7f85a9a2351e36c19da4259538421969d2183ac8fb0dcc"
+      }
+    },
+    "0.18.0": {
+      "notes": "## What's Changed\n* fix(release): pin archived manifest asset URLs by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/111\n* feat: add native interaction tool policy by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/112\n* fix(cli): preserve native resume session binding by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/114\n* docs(release): finalize protocol 26 notes by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/117\n\n\n**Full Changelog**: https://github.com/f5-sales-demo/herdr/compare/v0.17.0...v0.18.0",
+      "protocol": 26,
+      "endpoint_generation": 1,
+      "assets": {
+        "linux-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.18.0/herdr-linux-x86_64",
+        "linux-aarch64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.18.0/herdr-linux-aarch64",
+        "macos-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.18.0/herdr-macos-x86_64",
+        "macos-aarch64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.18.0/herdr-macos-aarch64",
+        "windows-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.18.0/herdr-windows-x86_64.zip"
+      },
+      "sha256": {
+        "linux-x86_64": "51e1be106bec36b92966203539706938a6e44a2f24164865b4512041913e2c1f",
+        "linux-aarch64": "05eb76cd06dfe41bae39a510bd4c693691e8ce68a03834c1bd94733e5f4db82d",
+        "macos-x86_64": "2b2b0853d6d39cf8276a6ceb0ef80df6bc73131e1848976dbe995380094ee677",
+        "macos-aarch64": "9fd3693b8050fb068754bc04ca875fe8ea7380dcab15173caa029d135ee80695",
+        "windows-x86_64": "61e69794fcc63b2e110a45102657d1690c79f0f1136db4a6e5c001fe054f1566"
+      }
+    },
+    "0.17.0": {
+      "notes": "## What's Changed\n* feat: add Codex interaction delivery by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/102\n* fix: harden agent interaction protocol by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/106\n* fix(context): add renewable external worker leases by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/108\n\n\n**Full Changelog**: https://github.com/f5-sales-demo/herdr/compare/v0.16.1...v0.17.0",
+      "protocol": 25,
+      "endpoint_generation": 1,
+      "assets": {
+        "linux-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.17.0/herdr-linux-x86_64",
+        "linux-aarch64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.17.0/herdr-linux-aarch64",
+        "macos-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.17.0/herdr-macos-x86_64",
+        "macos-aarch64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.17.0/herdr-macos-aarch64",
+        "windows-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.17.0/herdr-windows-x86_64.zip"
+      },
+      "sha256": {
+        "linux-x86_64": "65b111c151b3aa975e22dc4d183e731027cadf77190fad224ad5f9f3e5f04675",
+        "linux-aarch64": "368b39be6e736070eff359f4e6a7c6db555cae4e038d46075b7aa275827005b6",
+        "macos-x86_64": "fe1000b628a70439d8bae943cda8bb34a4df08ef381a68088a2da6b931015ed3",
+        "macos-aarch64": "5f9f9e52db19755e85635f79e7bf328cfd823a872cea366f8a381b3a98081a7b",
+        "windows-x86_64": "30d90eee0b48c8ad8380d2938a5fdd6c876237e931c25ca923f0904e24a1b50c"
+      }
+    },
+    "0.16.1": {
+      "notes": "## What's Changed\n* fix(release): emit portable Windows checksum lines by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/95\n* ci: route compatible work to shared runners by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/98\n* fix: synchronize upstream through e7e3dfa by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/100\n\n\n**Full Changelog**: https://github.com/f5-sales-demo/herdr/compare/v0.16.0...v0.16.1",
+      "protocol": 24,
+      "endpoint_generation": 1,
+      "assets": {
+        "linux-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.16.1/herdr-linux-x86_64",
+        "linux-aarch64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.16.1/herdr-linux-aarch64",
+        "macos-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.16.1/herdr-macos-x86_64",
+        "macos-aarch64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.16.1/herdr-macos-aarch64",
+        "windows-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.16.1/herdr-windows-x86_64.zip"
+      },
+      "sha256": {
+        "linux-x86_64": "e73b6c16c9ae36848e0d3047e016202cafc8213a89acbc38d58c7e2e3ed4d3c7",
+        "linux-aarch64": "a41bf1b7a02dd5d46aae622edfb6435a7109762e80436263687835562244dfb5",
+        "macos-x86_64": "814117efc0a06074b20ec2a966f8df90421d4d1db045b0727ea12f35fe46a104",
+        "macos-aarch64": "04db973fa25bd188fad4e94da4de867cbf2d4d272970f2a517f8c04b9b7a06af",
+        "windows-x86_64": "ba9882b4abcecafedce1276dad25ab8848238075913db120597ce753edde425a"
+      }
+    },
+    "0.16.0": {
+      "notes": "## What's Changed\n* fix(release): isolate macOS signing keychains by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/71\n* test: make live handoff fixture process-owned by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/73\n* fix(release): align macOS signing keychain with xcsh by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/74\n* fix(release): isolate Installer signing keychain by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/75\n* fix(ci): align macos certificate import with xcsh by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/76\n* fix(ci): validate gatekeeper on macos packages by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/77\n* fix(ci): harden macos release validation by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/79\n* fix(release): keep architecture metadata after checkout by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/83\n* fix(homebrew): restore executable mode for raw assets by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/85\n* fix(release): revert unintended v0.15.9 bump by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/87\n* fix(release): separate recovery source and tooling by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/89\n* feat: merge current upstream Herdr by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/91\n* fix(ci): use workflow token for release issue updates by @robinmordasiewicz in https://github.com/f5-sales-demo/herdr/pull/93\n\n\n**Full Changelog**: https://github.com/f5-sales-demo/herdr/compare/v0.15.7...v0.16.0",
+      "protocol": 24,
+      "endpoint_generation": 1,
+      "assets": {
+        "linux-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.16.0/herdr-linux-x86_64",
+        "linux-aarch64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.16.0/herdr-linux-aarch64",
+        "macos-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.16.0/herdr-macos-x86_64",
+        "macos-aarch64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.16.0/herdr-macos-aarch64",
+        "windows-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.16.0/herdr-windows-x86_64.zip"
+      },
+      "sha256": {
+        "linux-x86_64": "927dbff4c1aa1995f1ed43955ad12b454ea08f64860e47b2fe0319d1512ab3ad",
+        "linux-aarch64": "13c45a3b404e96cb05cf839cac63208191efc134a3e339490d88b3efa78fc443",
+        "macos-x86_64": "e46d3e92f730f59fd4a46050cf64e961f90f5e6b30d6b62deb2b030ba866ea87",
+        "macos-aarch64": "f21919e2f6456b8b1c1ed42add0f042559ac293405c07412615955db6ce42232",
+        "windows-x86_64": "28df459ce932a6596127f147ee47972dfecaaff4d518b688f72a1b87a728fc05"
+      }
+    },
+    "0.15.7": {
+      "notes": "### Fixed\n- Preserved legacy Developer ID PKCS#12 compatibility for signed macOS releases.\n- Added signed and notarized macOS installer packages.\n- Made the Windows ConPTY smoke test event-aware.",
+      "protocol": 23,
+      "assets": {
+        "linux-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.15.7/herdr-linux-x86_64",
+        "linux-aarch64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.15.7/herdr-linux-aarch64",
+        "macos-x86_64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.15.7/herdr-macos-x86_64",
+        "macos-aarch64": "https://github.com/f5-sales-demo/herdr/releases/download/v0.15.7/herdr-macos-aarch64"
+      },
+      "sha256": {
+        "linux-x86_64": "f327d536f922e1b074f89577ee3946e6032619d839547fab02237ca39d802687",
+        "linux-aarch64": "c777cdfe03db3a9914d3706fcf7d3b42548aaddc0746bb04f93d316c5350b433",
+        "macos-x86_64": "900ac4bac1c66d252372449cae79b834b32f7cf7fcc173b2373b51434a3b3419",
+        "macos-aarch64": "89ce889fa1d6bf043e876c9979086a3cd98d470c83f7a33584dc84c70df0a744"
+      }
+    }
+  }
+}
